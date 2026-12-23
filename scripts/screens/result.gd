@@ -45,6 +45,21 @@ func _ready() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_panel.add_child(sub)
 
+	# 角色 · 天劫
+	var who := UIKit.mk_label("%s · %s · 天劫 %d" % [G.hero_name, G.hero_title, G.asc], 20, Color(0.78, 0.66, 0.52, 0.95))
+	who.position = Vector2(60, 186)
+	who.size = Vector2(880, 30)
+	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_panel.add_child(who)
+	# 解锁提示
+	if won and G.last_unlock != "":
+		var uc: Dictionary = G.char_def(G.last_unlock)
+		var unl := UIKit.mk_label("新角色「%s」已解锁 · 可回标题择人" % uc["name"], 22, Color("ffe0a0"))
+		unl.position = Vector2(60, 622)
+		unl.size = Vector2(880, 30)
+		unl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_panel.add_child(unl)
+
 	# 数据面板
 	var stats := _Stats.new()
 	stats.won = won
@@ -55,7 +70,7 @@ func _ready() -> void:
 	var again := UIKit.make_button("再入妖塔", Vector2(340, 84), 32, "gold")
 	again.position = Vector2(120, 528)
 	again.pressed.connect(func():
-		G.new_run()
+		G.new_run(G.char_id, G.asc)
 		G.main.goto("map"))
 	_panel.add_child(again)
 
@@ -159,5 +174,5 @@ class _Stats extends Control:
 
 
 func test_again() -> void:
-	G.new_run()
+	G.new_run(G.char_id, G.asc)
 	G.main.goto("map")

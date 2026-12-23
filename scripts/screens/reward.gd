@@ -22,7 +22,7 @@ func _ready() -> void:
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bg)
 	# 左侧主角（像素立绘，与战斗界面同一套素材）
-	var hero := UIKit.put_tex(self, "chars/hero_battle.png", Vector2(-36, 46), Vector2(768, 1152))
+	var hero := UIKit.put_tex(self, G.hero_sprite, Vector2(-36, 46), Vector2(768, 1152))
 	hero.z_index = -8
 	hero.modulate = Color(0.96, 0.95, 0.96, 1.0)
 	# 奖励结算

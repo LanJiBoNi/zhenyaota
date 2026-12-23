@@ -1,0 +1,20 @@
+{
+  "chars": [
+    {
+      "id": "xueyi", "name": "雪衣", "title": "剑修", "style": "剑气 · 连击", "hp": 68,
+      "sprite": "chars/hero_nv.png", "face": "chars/hero_nv.png", "unlock": 0,
+      "intro": "太虚剑冢里唯一走出的人。白衣不染尘，剑出无声，一生只求一剑之极。",
+      "passive": {"id": "lian_ji", "name": "剑意连绵", "desc": "同一回合内每多打出一张攻击牌，该牌伤害 +2（最多 +6）"},
+      "deck": ["zhan_yao", "zhan_yao", "zhan_yao", "fei_jian", "fei_jian", "yu_qi", "yu_qi", "yu_qi", "lie_huo", "ning_shen"],
+      "deck_note": "以快打慢：一手攻击连成剑气，越连越重"
+    },
+    {
+      "id": "qingfeng", "name": "青锋", "title": "剑修", "style": "力 · 破甲", "hp": 80,
+      "sprite": "chars/hero_battle.png", "face": "chars/hero_battle.png", "unlock": 1,
+      "intro": "守山百年的执剑人。剑重势沉，不信巧劲，只信一剑压碎妖骨。",
+      "passive": {"id": "li_po", "name": "以力破巧", "desc": "每回合第一张攻击牌 +3 伤害，并附加 1 层破甲"},
+      "deck": ["zhan_yao", "zhan_yao", "zhan_yao", "po_jia", "po_jia", "tie_bi", "tie_bi", "yu_qi", "yu_qi", "ju_qi"],
+      "deck_note": "以重破坚：先破甲再补刀，护盾换取输出空间"
+    }
+  ]
+}

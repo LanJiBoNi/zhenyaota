@@ -67,8 +67,7 @@ func _build_buttons() -> void:
 
 
 func _on_start() -> void:
-	G.new_run()
-	G.main.goto("map")
+	G.main.goto("charselect")
 
 
 func _on_continue() -> void:
@@ -88,10 +87,10 @@ func _draw() -> void:
 		var y := 120.0 + fmod(i * 61.0 + sin(_t * 0.6 + i) * 8.0, 380.0)
 		var a := 0.14 + 0.18 * sin(_t * 1.2 + i * 1.7)
 		draw_rect(Rect2(x, y, 3, 3), Color(0.9, 0.85, 0.7, maxf(a, 0.04)))
-	# 塔顶灵光（主视觉中的塔尖约在 (1228,160)）
+	# 塔顶灵光（主视觉中的塔尖约在 (1210,150)）
 	var pulse := 0.5 + 0.5 * sin(_t * 1.2)
-	draw_circle(Vector2(1228, 180), 42.0 + pulse * 8.0, Color(0.95, 0.75, 0.45, 0.04 + pulse * 0.03))
-	draw_circle(Vector2(1228, 180), 14.0 + pulse * 3.0, Color(1.0, 0.85, 0.55, 0.07 + pulse * 0.06))
+	draw_circle(Vector2(1210, 168), 26.0 + pulse * 6.0, Color(0.95, 0.75, 0.45, 0.022 + pulse * 0.016))
+	draw_circle(Vector2(1210, 168), 10.0 + pulse * 2.0, Color(1.0, 0.88, 0.58, 0.05 + pulse * 0.04))
 
 
 ## 左侧暗角渐变

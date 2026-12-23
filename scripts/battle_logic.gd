@@ -35,6 +35,14 @@ var over := false
 var won := false
 var ended := false
 var _uid_seq := 1
+## 角色被动
+var char_passive := ""
+var atk_chain := 0            # 本回合已打出的攻击牌数（连击）
+var _first_atk := false       # 本回合是否已用掉首次攻击
+var _pas_bonus := 0           # 待附加到下一次伤害的被动加成
+var _pas_break := 0
+var _warned_full := false
+const HAND_MAX := 10
 
 
 func setup(deck: Array, p_hp: int, p_max_hp: int, p_energy_max: int, p_relics: Array, e_id: String, seed_val: int = -1) -> void:
@@ -47,6 +55,12 @@ func setup(deck: Array, p_hp: int, p_max_hp: int, p_energy_max: int, p_relics: A
 	enemy_max_hp = rng.randi_range(int(enemy_def["hp"][0]), int(enemy_def["hp"][1]))
 	if enemy_rank == "boss":
 		enemy_max_hp = int(enemy_def["hp"][0])
+	enemy_max_hp = int(round(float(enemy_max_hp) * G.asc_hp_mult()))
+	char_passive = G.char_passive
+	atk_chain = 0
+	_first_atk = false
+	_pas_bonus = 0
+	_pas_break = 0
 	enemy_hp = enemy_max_hp
 	enemy_block = 0
 	enemy_status = {"burn": 0, "poison": 0, "break": 0, "weak": 0, "strength": 0}
@@ -147,14 +161,16 @@ func calc_enemy_damage(base: int, st: Dictionary) -> int:
 	return int(floor(d))
 
 func player_damage_from_enemy(base: int) -> int:
-	var d := calc_enemy_damage(base, enemy_status)
+	var d := float(calc_enemy_damage(base, enemy_status)) * G.asc_atk_mult()
 	if int(status.get("break", 0)) > 0:
-		d = int(floor(d * 1.5))
-	return d
+		d *= 1.5
+	return int(floor(d))
 
 func calc_player_damage(base: int, elem: String, st_enemy: Dictionary) -> Dictionary:
 	## 返回 {dmg, crit(克制), broken}
 	var v := float(base + int(status.get("strength", 0)) + _relic_sum("attack_flat"))
+	v += float(_pas_bonus)
+	_pas_bonus = 0
 	if int(status.get("weak", 0)) > 0:
 		v *= 0.75
 	var crit: bool = elem != "none" and str(G.ELEMENT_BEATS.get(elem, "")) == enemy_element
@@ -187,10 +203,27 @@ func play_card(idx: int) -> Array:
 	ev.append({"type": "stamina", "amount": -1})
 	hand.remove_at(idx)
 	ev.append({"type": "card_played", "card": card, "idx": idx, "name": G.card_display_name(card), "element": cdef["element"]})
+	# ---- 被动：连击 / 破甲 ----
+	_pas_bonus = 0
+	_pas_break = 0
+	if cdef["type"] == "attack":
+		if char_passive == "lian_ji" and atk_chain > 0:
+			_pas_bonus = mini(atk_chain * 2, 6)
+			ev.append({"type": "info", "text": "剑意 %d 连" % (atk_chain + 1)})
+		elif char_passive == "li_po" and not _first_atk:
+			_pas_bonus = 3
+			_pas_break = 1
+			_first_atk = true
 	for e in G.card_effects(card):
 		_apply_effect(e, cdef["element"], ev)
 		if over:
 			break
+	if cdef["type"] == "attack":
+		atk_chain += 1
+	else:
+		atk_chain = 0
+	_pas_bonus = 0
+	_pas_break = 0
 	discard_pile.append(card)
 	if int(enemy_hp) > 0:
 		_check_phase2(ev)
@@ -205,6 +238,9 @@ func _apply_effect(e: Dictionary, elem: String, ev: Array) -> void:
 				var r := calc_player_damage(int(e["value"]), elem, enemy_status)
 				var dealt := _deal_to_enemy(r["dmg"], ev, r["crit"], r["broken"])
 				ev.append({"type": "hit", "target": "enemy", "amount": dealt["hp"], "blocked": dealt["blocked"], "crit": r["crit"], "broken": r["broken"]})
+				if _pas_break > 0:
+					_add_status(enemy_status, "break", _pas_break, ev, "enemy")
+					_pas_break = 0
 				if _has_relic("attack_burn"):
 					_add_status(enemy_status, "burn", _relic_sum("attack_burn"), ev, "enemy")
 				if enemy_hp <= 0:
@@ -253,7 +289,10 @@ func _draw_one(ev: Array) -> void:
 		draw_pile = discard_pile.duplicate()
 		discard_pile = []
 		_shuffle(draw_pile)
-	if hand.size() >= 10:
+	if hand.size() >= HAND_MAX:
+		if not _warned_full:
+			_warned_full = true
+			ev.append({"type": "hand_full", "amount": hand.size()})
 		return
 	var c: Dictionary = draw_pile.pop_back()
 	c["cost"] = G.card_def(c["id"])["cost"]
@@ -310,6 +349,9 @@ func start_player_turn(ev: Array) -> void:
 	block = 0
 	energy = energy_max
 	stamina = stamina_max
+	atk_chain = 0
+	_first_atk = false
+	_warned_full = false
 	ev.append({"type": "new_turn", "turn": turn})
 	ev.append({"type": "stamina", "amount": stamina})
 	ev.append({"type": "energy", "amount": energy})

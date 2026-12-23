@@ -11,6 +11,7 @@ func _ready() -> void:
 func _run() -> void:
 	await get_tree().process_frame
 	G.clear_save()
+	G.reset_progress()
 	# ---------- 标题 ----------
 	G.main.goto("title")
 	await _wait(0.9)
@@ -19,8 +20,19 @@ func _run() -> void:
 	await _hover_pos(Vector2(352, 720))
 	await G.main.shot("01b_title_hover.png")
 	await _hover_pos(Vector2(1880, 20))
-	G.new_run()
-	G.main.goto("map")
+	# ---------- 角色选择 ----------
+	G.main.goto("charselect")
+	await _wait(0.7)
+	await G.main.shot("01c_charselect.png")
+	await _hover_pos(Vector2(600 + 200, 500))
+	await G.main.shot("01d_charselect_hover.png")
+	G.main.current._on_pick("qingfeng")
+	await _wait(0.25)
+	await G.main.shot("01e_charselect_locked.png")
+	G.main.current._on_pick("xueyi")
+	await _hover_pos(Vector2(1880, 20))
+	G.main.current._on_enter()
+	await _await_screen(["map"])
 	await _wait(0.8)
 	await G.main.shot("02_map_f1.png")
 	# 地图节点悬停态（第 1 层左侧战斗节点）
@@ -177,6 +189,19 @@ func _run() -> void:
 	G.main.current.test_upgrade_pick()
 	await _wait(0.5)
 	await G.main.shot("07d_rest_upgrade_done.png")
+
+	# ---------- 通关后：角色页解锁态 ----------
+	G.main.goto("charselect")
+	await _wait(0.7)
+	await G.main.shot("01f_charselect_unlocked.png")
+
+	# ---------- 第二角色实战（解锁后） ----------
+	G.new_run("qingfeng", 2)
+	G.floor_no = 3
+	G.choose_node("elite")
+	G.main.goto("battle")
+	await _wait(0.8)
+	await G.main.shot("03f_battle_qingfeng.png")
 
 	print("[AUTO] DONE")
 	get_tree().quit()

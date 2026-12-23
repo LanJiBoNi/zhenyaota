@@ -45,6 +45,11 @@ const NODE_DESC := {
 	"boss": "击败塔主，镇妖塔重归清静",
 }
 const SAVE_PATH := "user://save.json"
+const PROG_PATH := "user://progress.json"
+## 天劫：每一阶的妖物强度系数（气血 / 攻击），第 1 阶为基准
+const ASC_HP_STEP := 0.12
+const ASC_ATK_STEP := 0.07
+const ASC_MAX := 10
 
 var cards: Dictionary = {}
 var starter_deck: Array = []
@@ -53,11 +58,27 @@ var encounters: Dictionary = {}
 var relics: Dictionary = {}
 var events: Array = []
 var relic_order: Array = []
+var chars: Dictionary = {}
+var char_order: Array = []
+
+# ---- 跨局进度（解锁 / 天劫层数） ----
+var unlocked_chars: Array = ["xueyi"]
+var asc_max := 1
+var clears := 0
+var best_floor := 1
 
 # ---- 单局状态 ----
-var hero_name := "青霜"
-var hp := 70
-var max_hp := 70
+var char_id := "xueyi"
+var asc := 1
+var hero_name := "雪衣"
+var hero_title := "剑修"
+var hero_style := "剑气 · 连击"
+var hero_sprite := "chars/hero_nv.png"
+var char_passive := "lian_ji"
+var char_passive_name := "剑意连绵"
+var char_passive_desc := ""
+var hp := 68
+var max_hp := 68
 var base_energy := 3
 var gold := 40
 var deck: Array = []          # [{id, up}]
@@ -70,6 +91,7 @@ var event_queue: Array = []
 var shop_state: Dictionary = {}
 var run_won := false
 var run_over := false
+var last_unlock := ""         # 本局结束刚解锁的角色 id
 var rng := RandomNumberGenerator.new()
 
 var main: Node = null         # 由 main.gd 注册，用于切屏
@@ -93,17 +115,100 @@ func _ready() -> void:
 		relic_order.append(r["id"])
 	f = FileAccess.open("res://data/events.json", FileAccess.READ)
 	events = JSON.parse_string(f.get_as_text())["events"]
+	f = FileAccess.open("res://data/chars.json", FileAccess.READ)
+	var chd: Dictionary = JSON.parse_string(f.get_as_text())
+	for c in chd["chars"]:
+		chars[c["id"]] = c
+		char_order.append(c["id"])
+	load_progress()
+	apply_char(char_id)
 	rng.randomize()
 
 
+# ---- 角色 ----
+func char_def(id: String) -> Dictionary:
+	return chars.get(id, chars[char_order[0]])
+
+
+func apply_char(id: String) -> void:
+	if not chars.has(id):
+		id = char_order[0]
+	char_id = id
+	var c: Dictionary = chars[id]
+	hero_name = c["name"]
+	hero_title = c["title"]
+	hero_style = c["style"]
+	hero_sprite = c["sprite"]
+	char_passive = c["passive"]["id"]
+	char_passive_name = c["passive"]["name"]
+	char_passive_desc = c["passive"]["desc"]
+
+
+func char_unlocked(id: String) -> bool:
+	var c: Dictionary = chars[id]
+	return int(c["unlock"]) == 0 or unlocked_chars.has(id)
+
+
+func asc_hp_mult() -> float:
+	return 1.0 + ASC_HP_STEP * float(maxi(0, asc - 1))
+
+
+func asc_atk_mult() -> float:
+	return 1.0 + ASC_ATK_STEP * float(maxi(0, asc - 1))
+
+
+# ---- 进度 ----
+func load_progress() -> void:
+	unlocked_chars = ["xueyi"]
+	asc_max = 1
+	clears = 0
+	best_floor = 1
+	if not FileAccess.file_exists(PROG_PATH):
+		return
+	var f := FileAccess.open(PROG_PATH, FileAccess.READ)
+	var d = JSON.parse_string(f.get_as_text())
+	if typeof(d) != TYPE_DICTIONARY:
+		return
+	unlocked_chars = []
+	for id in d.get("unlocked", ["xueyi"]):
+		if chars.has(id):
+			unlocked_chars.append(id)
+	if unlocked_chars.is_empty():
+		unlocked_chars = ["xueyi"]
+	asc_max = clampi(int(d.get("asc_max", 1)), 1, ASC_MAX)
+	clears = int(d.get("clears", 0))
+	best_floor = int(d.get("best_floor", 1))
+
+
+func save_progress() -> void:
+	var d := {
+		"unlocked": unlocked_chars, "asc_max": asc_max,
+		"clears": clears, "best_floor": best_floor,
+	}
+	var f := FileAccess.open(PROG_PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+
+
+## 自动跑测用：清空解锁进度
+func reset_progress() -> void:
+	unlocked_chars = ["xueyi"]
+	asc_max = 1
+	clears = 0
+	best_floor = 1
+	save_progress()
+
+
 # ---- 新的一局 ----
-func new_run() -> void:
-	hp = 70
-	max_hp = 70
+func new_run(cid: String = "", asc_val: int = -1) -> void:
+	apply_char(cid if cid != "" else char_id)
+	asc = clampi(asc_val if asc_val > 0 else 1, 1, ASC_MAX)
+	var c: Dictionary = chars[char_id]
+	max_hp = int(c["hp"])
+	hp = max_hp
 	base_energy = 3
 	gold = 40
 	deck = []
-	for id in starter_deck:
+	for id in c["deck"]:
 		deck.append({"id": id, "up": false})
 	relic_ids = []
 	floor_no = 1
@@ -112,6 +217,7 @@ func new_run() -> void:
 	pending_enemy = ""
 	run_won = false
 	run_over = false
+	last_unlock = ""
 	rng.randomize()
 	save_run()
 	changed.emit()
@@ -151,12 +257,32 @@ func finish_node() -> void:
 	if floor_no >= 8:
 		run_won = true
 		run_over = true
+		best_floor = 8
+		register_clear()
 		clear_save()
 		changed.emit()
 		return
+	best_floor = maxi(best_floor, floor_no)
 	floor_no += 1
 	save_run()
+	save_progress()
 	changed.emit()
+
+
+## 通关：累计通关数 + 解锁第二角色 + 解锁更高天劫
+func register_clear() -> void:
+	clears += 1
+	if not unlocked_chars.has("qingfeng"):
+		unlocked_chars.append("qingfeng")
+		last_unlock = "qingfeng"
+	if asc >= asc_max and asc_max < ASC_MAX:
+		asc_max += 1
+	save_progress()
+
+
+func register_defeat() -> void:
+	best_floor = maxi(best_floor, floor_no)
+	save_progress()
 
 
 # ---- 牌组与法宝 ----
@@ -336,6 +462,7 @@ func save_run() -> void:
 	var data := {
 		"hp": hp, "max_hp": max_hp, "gold": gold, "deck": deck,
 		"relics": relic_ids, "floor": floor_no, "path": path_kinds,
+		"char": char_id, "asc": asc,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	f.store_string(JSON.stringify(data))
@@ -350,6 +477,8 @@ func load_run() -> bool:
 	var data = JSON.parse_string(f.get_as_text())
 	if typeof(data) != TYPE_DICTIONARY:
 		return false
+	apply_char(str(data.get("char", char_id)))
+	asc = clampi(int(data.get("asc", 1)), 1, ASC_MAX)
 	hp = int(data["hp"])
 	max_hp = int(data["max_hp"])
 	gold = int(data["gold"])

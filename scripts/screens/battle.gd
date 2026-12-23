@@ -52,8 +52,8 @@ func _build_scene() -> void:
 	# 1. 底图
 	var bgtr := UIKit.put_bg(self, "bg/battle_bg.png")
 	bgtr.z_index = -10
-	# 2. 主角
-	hero_rect = UIKit.put_tex(self, "chars/hero_battle.png", Vector2(-36, 46), Vector2(768, 1152))
+	# 2. 主角（按所选角色取立绘）
+	hero_rect = UIKit.put_tex(self, G.hero_sprite, Vector2(-36, 46), Vector2(768, 1152))
 	hero_rect.z_index = -6
 	# 3. 敌人
 	var sprite_path: String = "enemies/%s" % logic.enemy_def["sprite"]
@@ -371,6 +371,7 @@ func _on_battle_end() -> void:
 		G.hp = 0
 		G.run_over = true
 		G.clear_save()
+		G.register_defeat()
 		G.main.goto("result", {"won": false})
 
 
@@ -416,6 +417,9 @@ func _play_events(ev: Array, instant: bool = false, cast_pos: Vector2 = Vector2.
 				await _wait(0.6)
 			"death":
 				await _wait(0.3)
+			"hand_full":
+				_float_text("手牌已满", Vector2(975, 800), Color("e0b070"), 28)
+				await _wait(0.2)
 			"new_turn":
 				await _wait(0.15)
 			"energy", "stamina", "draw", "status_decay", "info":
@@ -601,9 +605,10 @@ class _Hud extends Control:
 	var scr
 	func _draw() -> void:
 		var lg = scr.logic
-		# 铭牌：主角名 + 境界
-		UIKit.draw_text_c(self, G.hero_name, Vector2(196, 62), 36, Color("f4dca8"))
-		UIKit.draw_text_c(self, "剑修", Vector2(292, 72), 20, UIKit.C["text_dim"])
+		# 铭牌：主角名 + 称号 + 被动
+		UIKit.draw_text_c(self, G.hero_name, Vector2(196, 58), 36, Color("f4dca8"))
+		UIKit.draw_text_c(self, G.hero_title, Vector2(292, 68), 20, UIKit.C["text_dim"])
+		UIKit.draw_text_c(self, "· %s ·" % G.char_passive_name, Vector2(196, 100), 18, Color(0.80, 0.68, 0.50, 0.92))
 		# 气血条
 		var hp_r := Rect2(348, 40, 250, 26)
 		UIKit.draw_bar(self, hp_r, float(lg.hp) / float(max(1, lg.max_hp)), UIKit.C["hp"], UIKit.C["hp_hi"])
