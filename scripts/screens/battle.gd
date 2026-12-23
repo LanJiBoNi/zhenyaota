@@ -1,0 +1,772 @@
+extends Control
+## 战斗界面：按定稿锚点布局（铜色像素国风）
+## 顶栏铬件 + 左侧主角 + 中右敌人 + 右侧回合/操作列 + 底栏（左法宝轨 / 中手牌扇面 / 右双球）
+
+const HAND_CARD_W := 168.0
+const HAND_CARD_H := 236.0
+const HAND_CENTER := Vector2(975, 902)
+
+var params: Dictionary = {}
+var logic: BattleLogic
+var sel_idx := -1
+var drag_idx := -1
+var drag_start := Vector2.ZERO
+var dragging := false
+var busy := false
+var _time := 0.0
+var _ended_handled := false
+
+var hand_root: Control
+var fx_root: Control
+var hero_rect: TextureRect
+var enemy_rect: TextureRect
+var hud: _Hud
+var orbs: _Orbs
+var plaque: _EnemyPlaque
+var intent_view: _Intent
+var rack: _Rack
+var hand_views: Array = []
+var end_btn: PixelButton
+var draw_lbl: Label
+var discard_lbl: Label
+var turn_lbl: Label
+var floor_lbl: Label
+var enemy_box := Rect2(960, 260, 520, 420)
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var enemy_id: String = G.pending_enemy if G.pending_enemy != "" else "funang"
+	logic = BattleLogic.new()
+	logic.setup(G.deck, G.hp, G.max_hp, G.base_energy, G.relic_ids, enemy_id)
+	_build_scene()
+	# 开战
+	var ev: Array = logic.begin()
+	_sync_state()
+	rebuild_hand()
+	_play_events(ev, true)
+	set_process(true)
+
+
+func _build_scene() -> void:
+	# 1. 底图
+	var bgtr := UIKit.put_bg(self, "bg/battle_bg.png")
+	bgtr.z_index = -10
+	# 2. 主角
+	hero_rect = UIKit.put_tex(self, "chars/hero_battle.png", Vector2(-36, 46), Vector2(768, 1152))
+	hero_rect.z_index = -6
+	# 3. 敌人
+	var sprite_path: String = "enemies/%s" % logic.enemy_def["sprite"]
+	var etex: Texture2D = UIKit.tex(sprite_path)
+	var is_boss: bool = logic.enemy_rank == "boss"
+	var target_h := 460.0 if is_boss else 420.0
+	var escale := target_h / float(etex.get_height())
+	var target_w: float = roundf(float(etex.get_width()) * escale / 3.0) * 3.0
+	enemy_box = Rect2(1215.0 - target_w * 0.5, 650.0 - target_h, target_w, target_h)
+	enemy_rect = TextureRect.new()
+	enemy_rect.texture = etex
+	enemy_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	enemy_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	enemy_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	enemy_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	enemy_rect.position = enemy_box.position
+	enemy_rect.size = enemy_box.size
+	enemy_rect.z_index = -5
+	add_child(enemy_rect)
+	enemy_rect.size = enemy_box.size
+	enemy_rect.position = enemy_box.position
+	# 敌人脚下暗影
+	var shadow := _Shadow.new()
+	shadow.position = Vector2(1215 - target_w * 0.42, 650 - 18)
+	shadow.size = Vector2(target_w * 0.84, 40)
+	shadow.z_index = -7
+	add_child(shadow)
+
+	# 4. 顶栏铬件 + HUD
+	var top := UIKit.put_tex(self, "ui/top_chrome.png", Vector2.ZERO, Vector2(1920, 132))
+	top.z_index = 5
+	hud = _Hud.new()
+	hud.scr = self
+	hud.position = Vector2.ZERO
+	hud.size = Vector2(1920, 132)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.z_index = 6
+	add_child(hud)
+
+	# 5. 回合牌 + 层名
+	turn_lbl = UIKit.mk_label("第 1 回合", 30, UIKit.C["text"])
+	turn_lbl.position = Vector2(1432, 34)
+	turn_lbl.size = Vector2(212, 44)
+	turn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	turn_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	turn_lbl.z_index = 7
+	add_child(turn_lbl)
+	var fd: Dictionary = G.floor_def()
+	floor_lbl = UIKit.mk_label("%d / 8 层 · %s" % [G.floor_no, fd["name"]], 20, Color("d8c49a"))
+	floor_lbl.position = Vector2(1436, 86)
+	floor_lbl.z_index = 7
+	add_child(floor_lbl)
+
+	# 6. 右侧操作列
+	var rc := UIKit.put_tex(self, "ui/part_rightcol_3x.png", Vector2(1548, 114), Vector2(372, 282))
+	rc.z_index = 5
+	end_btn = UIKit.make_button("结束回合", Vector2(300, 92), 34, "copper")
+	end_btn.position = Vector2(1565, 128)
+	end_btn.z_index = 8
+	end_btn.pressed.connect(_on_end_turn)
+	add_child(end_btn)
+	draw_lbl = UIKit.centering_label(self, "抽牌 0", Rect2(1565, 236, 300, 48), 26, UIKit.C["text_dim"])
+	draw_lbl.z_index = 8
+	discard_lbl = UIKit.centering_label(self, "弃牌 0", Rect2(1565, 298, 300, 48), 26, UIKit.C["text_dim"])
+	discard_lbl.z_index = 8
+
+	# 7. 底栏（暗幕 + 铜沿 + 台座）+ 左右托板
+	var bottom := _BottomBar.new()
+	bottom.position = Vector2.ZERO
+	bottom.size = Vector2(1920, 1080)
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.z_index = 4
+	add_child(bottom)
+	var rack_plate := UIKit.put_tex(self, "ui/bb_rack_plate_3x.png", Vector2(0, 681), Vector2(478, 399))
+	rack_plate.z_index = 5
+	var orb_plate := UIKit.put_tex(self, "ui/bb_orb_plate_3x.png", Vector2(1545, 681), Vector2(372, 399))
+	orb_plate.z_index = 5
+	rack = _Rack.new()
+	rack.scr = self
+	rack.position = Vector2.ZERO
+	rack.size = Vector2(1920, 1080)
+	rack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rack.z_index = 6
+	add_child(rack)
+	orbs = _Orbs.new()
+	orbs.scr = self
+	orbs.position = Vector2.ZERO
+	orbs.size = Vector2(1920, 1080)
+	orbs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	orbs.z_index = 7
+	add_child(orbs)
+
+	# 8. 敌人名牌 + 意图
+	plaque = _EnemyPlaque.new()
+	plaque.scr = self
+	plaque.position = Vector2(1075, 646)
+	plaque.size = Vector2(360, 190)
+	plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plaque.z_index = 6
+	add_child(plaque)
+	intent_view = _Intent.new()
+	intent_view.scr = self
+	intent_view.position = Vector2(1215 - 130, maxf(enemy_box.position.y - 78, 148.0))
+	intent_view.size = Vector2(260, 64)
+	intent_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	intent_view.z_index = 6
+	add_child(intent_view)
+
+	# 9. 手牌层 + 特效层
+	hand_root = Control.new()
+	hand_root.position = Vector2.ZERO
+	hand_root.size = Vector2(1920, 1080)
+	hand_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hand_root.z_index = 10
+	add_child(hand_root)
+	fx_root = Control.new()
+	fx_root.position = Vector2.ZERO
+	fx_root.size = Vector2(1920, 1080)
+	fx_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_root.z_index = 30
+	add_child(fx_root)
+	var hint := _Hint.new()
+	hint.scr = self
+	hint.position = Vector2.ZERO
+	hint.size = Vector2(1920, 1080)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.z_index = 16
+	add_child(hint)
+
+
+# ================= 手牌 =================
+func rebuild_hand() -> void:
+	for cv in hand_views:
+		if is_instance_valid(cv):
+			cv.queue_free()
+	hand_views.clear()
+	sel_idx = -1
+	for i in logic.hand.size():
+		var cv := CardView.new()
+		var entry: Dictionary = logic.hand[i]
+		cv.set_entry({"id": entry["id"], "up": entry.get("up", false)})
+		cv.set_playable(logic.can_play(i))
+		cv.clicked.connect(_on_card_clicked)
+		hand_root.add_child(cv)
+		hand_views.append(cv)
+	_layout_hand()
+
+
+func _layout_hand() -> void:
+	var n: int = hand_views.size()
+	if n == 0:
+		return
+	var spacing: float = minf(152.0, 860.0 / float(n))
+	var tilt := 4.2
+	for i in n:
+		var cv: CardView = hand_views[i]
+		var c := float(i) - float(n - 1) * 0.5
+		var center := HAND_CENTER + Vector2(c * spacing, absf(c) * absf(c) * 5.0)
+		var ang := deg_to_rad(c * tilt)
+		if i == sel_idx:
+			center.y -= 46.0
+			ang = 0.0
+		elif cv.glow and not busy and drag_idx == -1:
+			center.y -= 26.0
+			ang *= 0.4
+		cv.pivot_offset = Vector2(HAND_CARD_W * 0.5, HAND_CARD_H * 0.5)
+		cv.position = center - Vector2(HAND_CARD_W * 0.5, HAND_CARD_H * 0.5)
+		cv.rotation = ang
+		cv.set_selected(i == sel_idx)
+		cv.set_playable(logic.can_play(i))
+		cv.z_index = 0 if drag_idx != i else 20
+	for i in n:
+		hand_root.move_child(hand_views[i], i)
+	if sel_idx >= 0 and sel_idx < n:
+		hand_root.move_child(hand_views[sel_idx], n - 1)
+
+
+func _hand_index(cv) -> int:
+	for i in hand_views.size():
+		if hand_views[i] == cv:
+			return i
+	return -1
+
+
+func _on_card_clicked(cv) -> void:
+	if busy or logic.over:
+		return
+	var idx := _hand_index(cv)
+	if idx < 0:
+		return
+	if not logic.can_play(idx):
+		_float_text("灵力不足" if int(logic.hand[idx]["cost"]) > logic.energy else "体力不足", cv.global_position + Vector2(50, -10), UIKit.C["bad"], 26)
+		_shake(cv, 6.0)
+		return
+	if sel_idx == idx:
+		sel_idx = -1
+	else:
+		sel_idx = idx
+		drag_idx = idx
+		drag_start = get_global_mouse_position()
+		dragging = false
+	_layout_hand()
+
+
+func _input(event: InputEvent) -> void:
+	if busy or logic.over or drag_idx < 0 or drag_idx >= hand_views.size():
+		return
+	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		if not dragging and get_global_mouse_position().distance_to(drag_start) > 16.0:
+			dragging = true
+		if dragging:
+			var cv: CardView = hand_views[drag_idx]
+			var mp: Vector2 = get_global_mouse_position()
+			cv.z_index = 20
+			cv.rotation = 0.0
+			cv.position = mp - Vector2(HAND_CARD_W * 0.5, HAND_CARD_H * 0.5)
+			queue_redraw()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		if dragging:
+			var mp: Vector2 = get_global_mouse_position()
+			var idx := drag_idx
+			drag_idx = -1
+			dragging = false
+			if mp.y < 780.0:
+				_play_index(idx)
+			else:
+				sel_idx = -1
+				_layout_hand()
+		else:
+			drag_idx = -1
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if busy or logic.over:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		var mp: Vector2 = get_global_mouse_position()
+		if sel_idx >= 0 and mp.y < 720.0:
+			_play_index(sel_idx)
+		elif sel_idx >= 0 and mp.y >= 720.0 and mp.y < 760.0:
+			sel_idx = -1
+			_layout_hand()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		if sel_idx >= 0:
+			sel_idx = -1
+			_layout_hand()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		var k: int = event.keycode
+		if k >= KEY_1 and k <= KEY_9:
+			var idx := k - KEY_1
+			if idx < logic.hand.size():
+				_play_index(idx)
+
+
+func _play_index(idx: int) -> void:
+	if busy or logic.over or idx < 0 or idx >= logic.hand.size():
+		return
+	if not logic.can_play(idx):
+		sel_idx = -1
+		_layout_hand()
+		return
+	busy = true
+	var cv: CardView = hand_views[idx]
+	var cast_pos: Vector2 = cv.position + Vector2(84, 60)
+	var card_entry: Dictionary = logic.hand[idx]
+	var ev: Array = logic.play_card(idx)
+	sel_idx = -1
+	rebuild_hand()
+	_sync_state()
+	await _play_events(ev, false, cast_pos)
+	_sync_state()
+	refresh_all()
+	busy = false
+	if logic.over:
+		_on_battle_end()
+
+
+func _on_end_turn() -> void:
+	if busy or logic.over:
+		return
+	busy = true
+	sel_idx = -1
+	drag_idx = -1
+	dragging = false
+	rebuild_hand()
+	refresh_all()
+	var ev: Array = logic.end_turn()
+	await _play_events(ev)
+	_sync_state()
+	rebuild_hand()
+	refresh_all()
+	busy = false
+	if logic.over:
+		_on_battle_end()
+
+
+func _on_battle_end() -> void:
+	if _ended_handled:
+		return
+	_ended_handled = true
+	busy = true
+	await _wait(0.9)
+	if logic.won:
+		G.hp = logic.hp
+		var ph: int = G.relic_sum("post_battle_heal")
+		if ph > 0:
+			G.heal(ph)
+		if G.pending_kind == "boss":
+			G.finish_node()
+			G.main.goto("result", {"won": true})
+		else:
+			G.main.goto("reward")
+	else:
+		G.hp = 0
+		G.run_over = true
+		G.clear_save()
+		G.main.goto("result", {"won": false})
+
+
+# ================= 事件播放 =================
+func _play_events(ev: Array, instant: bool = false, cast_pos: Vector2 = Vector2.ZERO) -> void:
+	for e in ev:
+		var t: String = e["type"]
+		match t:
+			"card_played":
+				var cpos := cast_pos if cast_pos != Vector2.ZERO else Vector2(960, 860)
+				_float_text(str(e["name"]), cpos + Vector2(0, -40), G.ELEMENT_COLORS.get(e["element"], UIKit.C["text"]), 30)
+				await _wait(0.16)
+			"hit":
+				var pos := Vector2(1215, 430) if e["target"] == "enemy" else Vector2(330, 420)
+				_fx_hit(e)
+				await _wait(0.24)
+			"dot":
+				var pos2 := Vector2(1215, 400) if e["target"] == "enemy" else Vector2(330, 400)
+				var sname: String = G.STATUS_NAMES[e["status"]]
+				_float_text("%s -%d" % [sname, int(e["amount"])], pos2, G.STATUS_COLORS[e["status"]], 34)
+				_flash_target(e["target"], G.STATUS_COLORS[e["status"]])
+				await _wait(0.26)
+			"block":
+				var p3 := Vector2(1215, 380) if e["target"] == "enemy" else Vector2(300, 360)
+				_float_text("护盾 +%d" % int(e["amount"]), p3, UIKit.C["shield_hi"], 30)
+				await _wait(0.16)
+			"heal":
+				_float_text("回复 +%d" % int(e["amount"]), Vector2(300, 360), UIKit.C["good"], 32)
+				await _wait(0.2)
+			"status":
+				var p4 := Vector2(1215, 350) if e["target"] == "enemy" else Vector2(300, 330)
+				var nm: String = G.STATUS_NAMES[e["status"]]
+				var col: Color = G.STATUS_COLORS[e["status"]]
+				_float_text("%s %+d" % [nm, int(e["value"])], p4, col, 32)
+				_flash_target(e["target"], col)
+				await _wait(0.18)
+			"enemy_move":
+				_float_text("敌方：" + str(e["name"]), Vector2(1215, 300), Color("ffd9a0"), 34)
+				await _wait(0.2)
+			"phase2":
+				_float_text(str(e["text"]), Vector2(960, 300), Color("ff9a7a"), 44)
+				_flash_target("enemy", Color("9fd8ff"))
+				await _wait(0.6)
+			"death":
+				await _wait(0.3)
+			"new_turn":
+				await _wait(0.15)
+			"energy", "stamina", "draw", "status_decay", "info":
+				pass
+		if instant:
+			pass
+	_sync_state()
+	refresh_all()
+
+
+func _wait(sec: float) -> void:
+	if OS.has_environment("ZYT_FAST"):
+		await get_tree().process_frame
+		return
+	await get_tree().create_timer(sec).timeout
+
+
+func _fx_hit(e: Dictionary) -> void:
+	var is_enemy: bool = e["target"] == "enemy"
+	var base := Vector2(1215, 420) if is_enemy else Vector2(300, 400)
+	if e.get("blocked", 0) > 0:
+		_float_text("格挡 %d" % int(e["blocked"]), base + Vector2(-40, -40), UIKit.C["shield_hi"], 26)
+	if int(e["amount"]) > 0 or e.get("blocked", 0) == 0:
+		var col := Color("ffe4a0") if not is_enemy else Color("ffb090")
+		var size := 56 if is_enemy else 50
+		if e.get("crit", false):
+			_float_text("克制!", base + Vector2(40, -70), Color("ffd24a"), 32)
+			size = 66
+		elif e.get("broken", false):
+			_float_text("破甲!", base + Vector2(40, -66), Color("e8c56a"), 28)
+		_float_text("-%d" % int(e["amount"]), base + Vector2(randf_range(-26, 26), randf_range(-14, 14)), col, size)
+	_flash_target("enemy" if is_enemy else "player", Color(1, 1, 1))
+	if is_enemy:
+		_lunge(hero_rect, 34.0)
+		_shake(enemy_rect, 10.0)
+	else:
+		_shake(self, 6.0)
+		_flash_vignette()
+
+
+func _float_text(t: String, pos: Vector2, color: Color, fsize: int = 32) -> void:
+	var l := UIKit.mk_label(t, fsize, color, true)
+	l.z_index = 60
+	l.position = pos - UIKit.text_size(t, fsize) * 0.5
+	fx_root.add_child(l)
+	var tw := l.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(l, "position:y", l.position.y - 54.0, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(l, "modulate:a", 0.0, 0.7).set_delay(0.3)
+	tw.chain().tween_callback(l.queue_free)
+
+
+func _flash_target(target: String, c: Color) -> void:
+	var node: Node = enemy_rect if target == "enemy" else hero_rect
+	if node == null or not is_instance_valid(node):
+		return
+	var tw := node.create_tween()
+	tw.tween_property(node, "modulate", c, 0.06)
+	tw.tween_property(node, "modulate", Color.WHITE, 0.18)
+
+
+func _shake(node: Node, amp: float) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	var base: Vector2 = node.position
+	var tw := node.create_tween()
+	for i in 3:
+		tw.tween_property(node, "position", base + Vector2(amp if i % 2 == 0 else -amp, 0), 0.04)
+	tw.tween_property(node, "position", base, 0.04)
+
+
+func _lunge(node: Node, dist: float) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	var base: Vector2 = node.position
+	var tw := node.create_tween()
+	tw.tween_property(node, "position", base + Vector2(dist, -4), 0.08).set_ease(Tween.EASE_OUT)
+	tw.tween_property(node, "position", base, 0.16).set_ease(Tween.EASE_IN)
+
+
+func _flash_vignette() -> void:
+	var v := _Vignette.new()
+	v.position = Vector2.ZERO
+	v.size = Vector2(1920, 1080)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.z_index = 40
+	add_child(v)
+	var tw := v.create_tween()
+	tw.tween_property(v, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(v.queue_free)
+
+
+# ================= 状态刷新 =================
+func _sync_state() -> void:
+	G.hp = logic.hp
+
+
+func refresh_all() -> void:
+	if hud: hud.queue_redraw()
+	if plaque: plaque.queue_redraw()
+	if intent_view: intent_view.queue_redraw_and_layout()
+	if orbs: orbs.queue_redraw()
+	if rack: rack.queue_redraw()
+	turn_lbl.text = "第 %d 回合" % logic.turn
+	draw_lbl.text = "抽牌 %d" % logic.draw_pile.size()
+	discard_lbl.text = "弃牌 %d" % logic.discard_pile.size()
+	for i in hand_views.size():
+		if is_instance_valid(hand_views[i]):
+			hand_views[i].set_playable(not busy and logic.can_play(i))
+	_layout_hand()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if intent_view:
+		intent_view.queue_redraw()
+	queue_redraw()
+
+
+func _draw() -> void:
+	pass
+
+
+class _Hint extends Control:
+	var scr
+	func _process(_d: float) -> void:
+		queue_redraw()
+	func _draw() -> void:
+		if scr.sel_idx >= 0 and not scr.busy and not scr.logic.over:
+			var a := 0.55 + 0.35 * sin(scr._time * 5.0)
+			UIKit.draw_text_c(self, "点击敌人或上方区域出牌 · 右键取消", Vector2(975, 748), 24, Color(1.0, 0.88, 0.6, a))
+		if scr.dragging:
+			UIKit.draw_text_c(self, "拖至敌人或此处出牌", Vector2(975, 500), 32, Color(1.0, 0.88, 0.6, 0.9))
+
+
+# ================= 内部绘制控件 =================
+class _Shadow extends Control:
+	func _draw() -> void:
+		for i in 4:
+			var r := Rect2(i * size.x * 0.08, i * size.y * 0.12, size.x * (1.0 - i * 0.16), size.y * (1.0 - i * 0.25))
+			draw_circle(r.get_center(), r.size.x * 0.5, Color(0, 0, 0, 0.16))
+
+
+class _BottomBar extends Control:
+	func _draw() -> void:
+		# 460..720 渐暗，680 以下整片暗幕，让底栏沉下去
+		for i in 24:
+			var y := 620.0 + i * 4.2
+			var a := 0.02 + 0.035 * i
+			draw_rect(Rect2(0, y, 1920, 5), Color(0.035, 0.03, 0.045, minf(a, 0.86)))
+		# 台座（手牌下方铜沿）
+		var ledge := Rect2(476, 1004, 1072, 76)
+		draw_rect(Rect2(ledge.position.x, ledge.position.y - 4, ledge.size.x, 4), UIKit.C["ink3"])
+		draw_rect(ledge, Color(0.09, 0.07, 0.085, 0.96))
+		draw_rect(Rect2(ledge.position.x, ledge.position.y, ledge.size.x, 6), UIKit.C["copper_lo"])
+		draw_rect(Rect2(ledge.position.x, ledge.position.y, ledge.size.x, 2), UIKit.C["copper_hi"])
+		draw_rect(Rect2(ledge.position.x, ledge.end.y - 4, ledge.size.x, 4), UIKit.C["ink3"])
+		# 台座两端立柱
+		for lx in [ledge.position.x - 12, ledge.end.x - 24]:
+			draw_rect(Rect2(lx, 976, 36, 108), UIKit.C["ink3"])
+			draw_rect(Rect2(lx + 3, 980, 30, 100), UIKit.C["copper_lo"])
+			draw_rect(Rect2(lx + 8, 986, 20, 12), UIKit.C["copper_hi"])
+			draw_rect(Rect2(lx + 8, 1004, 20, 66), Color("241914"))
+		# 台座上的回纹小格
+		for k in 9:
+			var gx := 520.0 + k * 112.0
+			draw_rect(Rect2(gx, 1028, 84, 4), Color("3a241a"))
+			draw_rect(Rect2(gx, 1042, 84, 4), Color("2a1a14"))
+
+
+class _Hud extends Control:
+	var scr
+	func _draw() -> void:
+		var lg = scr.logic
+		# 铭牌：主角名 + 境界
+		UIKit.draw_text_c(self, G.hero_name, Vector2(196, 62), 36, Color("f4dca8"))
+		UIKit.draw_text_c(self, "剑修", Vector2(292, 72), 20, UIKit.C["text_dim"])
+		# 气血条
+		var hp_r := Rect2(348, 40, 250, 26)
+		UIKit.draw_bar(self, hp_r, float(lg.hp) / float(max(1, lg.max_hp)), UIKit.C["hp"], UIKit.C["hp_hi"])
+		UIKit.draw_text_c(self, "%d / %d" % [lg.hp, lg.max_hp], hp_r.get_center() + Vector2(0, -1), 18, Color("fff0d8"))
+		# 体力条
+		var st_r := Rect2(348, 76, 250, 26)
+		UIKit.draw_bar(self, st_r, float(lg.stamina) / float(max(1, lg.stamina_max)), UIKit.C["stamina"], UIKit.C["stamina_hi"])
+		UIKit.draw_text_c(self, "体力 %d / %d" % [lg.stamina, lg.stamina_max], st_r.get_center() + Vector2(0, -1), 18, Color("fff0d8"))
+		# 灵力
+		draw_texture_rect(UIKit.icon("ic_qi"), Rect2(618, 48, 34, 34), false)
+		UIKit.draw_text(self, "灵力 %d/%d" % [lg.energy, lg.energy_max], Vector2(656, 74), 24, Color("e8d4f0"))
+		# 护盾
+		draw_texture_rect(UIKit.icon("ic_shield"), Rect2(838, 48, 34, 34), false)
+		var bcol: Color = UIKit.C["shield_hi"] if lg.block > 0 else UIKit.C["text_dim"]
+		UIKit.draw_text(self, "护盾 %d" % lg.block, Vector2(876, 74), 24, bcol)
+		# 玩家状态徽记
+		var x := 1000.0
+		for key in ["strength", "burn", "poison", "weak", "break"]:
+			var v: int = int(lg.status.get(key, 0))
+			if v > 0:
+				UIKit.draw_status_chip(self, Rect2(x, 47, 38, 38), key, v)
+				x += 44.0
+		# 当前敌人属性克制的提示点：显示敌人五行
+		# （敌人五行显示在其名牌处）
+
+
+class _Orbs extends Control:
+	var scr
+	func _draw() -> void:
+		var lg = scr.logic
+		# 紫球：灵力
+		var pc := Vector2(1817, 877)
+		UIKit.draw_text_c(self, "灵力", pc + Vector2(0, -14), 22, Color("f6e6ee"))
+		UIKit.draw_text_c(self, "%d/%d" % [lg.energy, lg.energy_max], pc + Vector2(0, 14), 26, Color("ffe0ea"))
+		# 橙球：体力
+		var oc := Vector2(1675, 959)
+		UIKit.draw_text_c(self, "体力", oc + Vector2(0, -14), 22, Color("fbead2"))
+		UIKit.draw_text_c(self, "%d/%d" % [lg.stamina, lg.stamina_max], oc + Vector2(0, 14), 26, Color("fff0d0"))
+
+
+class _Rack extends Control:
+	var scr
+	func _draw() -> void:
+		var ids: Array = G.relic_ids
+		var max_show: int = 5
+		var start_x := 72.0
+		var y := 846.0
+		var w := 70.0
+		var h := 100.0
+		var gap := 6.0
+		if ids.is_empty():
+			UIKit.draw_text_c(self, "无法宝", Vector2(260, 900), 24, Color(0.7, 0.62, 0.52, 0.6))
+			return
+		for i in mini(ids.size(), max_show):
+			var r: Dictionary = G.relics[ids[i]]
+			var x := start_x + i * (w + gap)
+			var outer := Rect2(x, y, w, h)
+			draw_rect(outer.grow(3), UIKit.C["ink3"])
+			draw_rect(outer, UIKit.C["copper_lo"])
+			draw_rect(Rect2(x, y, w, 3), UIKit.C["copper_hi"])
+			draw_rect(outer.grow(-4), Color("1b1310"))
+			draw_rect(outer.grow(-7), Color("241a15"))
+			draw_texture_rect(UIKit.icon(r["icon"]), Rect2(x + 11, y + 10, 48, 48), false)
+			var nm: String = r.get("short", r["name"])
+			UIKit.draw_text_c(self, nm, Vector2(x + w * 0.5, y + 80), 16, UIKit.C["text"])
+		if ids.size() > max_show:
+			UIKit.draw_text_c(self, "+%d" % (ids.size() - max_show), Vector2(start_x + max_show * (w + gap) + 20, y + 50), 22, UIKit.C["gold"])
+
+
+class _EnemyPlaque extends Control:
+	var scr
+	func _draw() -> void:
+		var lg = scr.logic
+		# 名牌底板贴图（opaque 区在 local (14,2)-(313,48)）
+		draw_texture_rect(UIKit.tex("ui/part_enemy_3x.png"), Rect2(Vector2.ZERO, Vector2(330, 96)), false)
+		var rank_tag: String = ""
+		match lg.enemy_rank:
+			"elite": rank_tag = "[精英] "
+			"boss": rank_tag = "[塔主] "
+			_: rank_tag = ""
+		var nm: String = rank_tag + lg.enemy_name
+		draw_texture_rect(UIKit.element_icon(lg.enemy_element), Rect2(26, 14, 28, 28), false)
+		UIKit.draw_text_c(self, nm, Vector2(176, 30), 26, Color("f4dca8"))
+		# 血条
+		var hr := Rect2(36, 64, 290, 24)
+		UIKit.draw_bar(self, hr, float(lg.enemy_hp) / float(max(1, lg.enemy_max_hp)), Color("b03a2a"), Color("e86a4a"))
+		UIKit.draw_text_c(self, "%d / %d" % [lg.enemy_hp, lg.enemy_max_hp], hr.get_center() + Vector2(0, -1), 18, Color("fff0d8"))
+		# 护盾徽记
+		if lg.enemy_block > 0:
+			draw_rect(Rect2(332, 62, 84, 28), UIKit.C["ink3"])
+			draw_rect(Rect2(334, 64, 80, 24), Color("263a4a"))
+			draw_rect(Rect2(334, 64, 80, 24), UIKit.C["shield"], false, 2.0)
+			UIKit.draw_text_c(self, "盾 %d" % lg.enemy_block, Vector2(374, 76), 18, UIKit.C["shield_hi"])
+		# 状态
+		var x := 36.0
+		for key in ["strength", "burn", "poison", "weak", "break"]:
+			var v: int = int(lg.enemy_status.get(key, 0))
+			if v > 0:
+				UIKit.draw_status_chip(self, Rect2(x, 98, 38, 38), key, v)
+				x += 46.0
+		# 血条右下角五行克制提示
+		if int(lg.enemy_status.get("break", 0)) > 0:
+			UIKit.draw_text(self, "护甲破损", Vector2(196, 112), 18, Color("e8c56a"))
+
+
+class _Intent extends Control:
+	var scr
+	var last_w := 0.0
+	func queue_redraw_and_layout() -> void:
+		layout()
+		queue_redraw()
+	func layout() -> void:
+		var w: float = 150.0
+		var it: Dictionary = scr.logic.intent()
+		var mv: Dictionary = it["move"]
+		var txt := ""
+		if int(mv.get("dmg", 0)) > 0:
+			txt = str(mv["dmg"])
+			if int(mv.get("hits", 1)) > 1:
+				txt += "×%d" % int(mv["hits"])
+			w += 58.0
+		if int(mv.get("block", 0)) > 0:
+			w += 58.0
+		if mv.has("status") and mv["kind"] in ["buff", "debuff", "defend_debuff", "defend"]:
+			w += 56.0
+		if mv["kind"] == "buff":
+			w += 0
+		last_w = w
+		size.x = w
+		position.x = 1215.0 - w * 0.5
+	func _draw() -> void:
+		var lg = scr.logic
+		var it: Dictionary = lg.intent()
+		var mv: Dictionary = it["move"]
+		var w: float = last_w if last_w > 0 else 150.0
+		if w < 100:
+			w = 150.0
+		var r := Rect2(0, 0, w, 60)
+		draw_rect(r.grow(3), UIKit.C["ink3"])
+		draw_rect(r, UIKit.C["copper_lo"])
+		draw_rect(Rect2(0, 0, w, 3), UIKit.C["copper_hi"])
+		draw_rect(r.grow(-4), Color("1b1310"))
+		draw_rect(r.grow(-6), Color("241a15"))
+		var x := 14.0
+		# 攻击意图
+		if int(mv.get("dmg", 0)) > 0:
+			var pulse := 0.75 + 0.25 * sin(scr._time * 4.0)
+			draw_texture_rect(UIKit.icon("ic_intent_atk"), Rect2(x, 14, 32, 32), false)
+			x += 36.0
+			var txt := str(mv["dmg"])
+			if int(mv.get("hits", 1)) > 1:
+				txt += "×%d" % int(mv["hits"])
+			UIKit.draw_text(self, txt, Vector2(x, 40), 28, Color("ff9e7a").lerp(Color("ffd0b0"), pulse * 0.4))
+			x += UIKit.text_size(txt, 28).x + 12.0
+		if int(mv.get("block", 0)) > 0:
+			draw_texture_rect(UIKit.icon("ic_intent_def"), Rect2(x, 14, 32, 32), false)
+			x += 36.0
+			UIKit.draw_text(self, str(int(mv["block"])), Vector2(x, 40), 26, UIKit.C["shield_hi"])
+			x += UIKit.text_size(str(int(mv["block"])), 26).x + 12.0
+		if mv.has("status") and mv["kind"] in ["buff", "debuff", "defend_debuff", "defend"]:
+			var buff: bool = mv["kind"] == "buff"
+			var key: String = mv["status"]
+			if buff:
+				draw_texture_rect(UIKit.icon("ic_intent_buff"), Rect2(x, 14, 32, 32), false)
+				x += 36.0
+				UIKit.draw_text(self, "力量+%d" % int(mv.get("value", 0)), Vector2(x, 40), 22, Color("ffb0a0"))
+			else:
+				draw_texture_rect(UIKit.icon("ic_intent_debuff"), Rect2(x, 14, 32, 32), false)
+				x += 36.0
+				UIKit.draw_text_c(self, G.STATUS_NAMES[key].substr(0, 1), Vector2(x + 10, 30), 24, G.STATUS_COLORS[key])
+				x += 26.0
+
+
+class _Vignette extends Control:
+	func _draw() -> void:
+		for i in 5:
+			var a := 0.10 - i * 0.018
+			draw_rect(Rect2(i * 6, i * 6, size.x - i * 12, size.y - i * 12), Color(0.9, 0.15, 0.1, a), false, 10.0)

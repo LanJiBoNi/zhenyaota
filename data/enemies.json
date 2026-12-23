@@ -1,0 +1,70 @@
+{
+  "enemies": [
+    {
+      "id": "funang", "name": "腐囊妖", "title": "妖物", "sprite": "emy_funang.png", "hp": [38, 44], "element": "wood", "rank": "normal",
+      "moves": [
+        {"name": "毒囊吐毒", "kind": "attack_debuff", "dmg": 6, "status": "poison", "value": 2},
+        {"name": "藤索护体", "kind": "defend", "block": 6},
+        {"name": "扑击", "kind": "attack", "dmg": 8}
+      ]
+    },
+    {
+      "id": "kuiyan", "name": "枯眼妖", "title": "妖物", "sprite": "emy_kuiyan.png", "hp": [34, 40], "element": "water", "rank": "normal",
+      "moves": [
+        {"name": "寒目凝视", "kind": "debuff", "status": "weak", "value": 2},
+        {"name": "寒光弹", "kind": "attack", "dmg": 7},
+        {"name": "寒息", "kind": "attack_debuff", "dmg": 5, "status": "break", "value": 2}
+      ]
+    },
+    {
+      "id": "liechi", "name": "烈齿兽", "title": "妖物", "sprite": "emy_liechi.png", "hp": [42, 48], "element": "metal", "rank": "normal",
+      "moves": [
+        {"name": "利齿", "kind": "attack", "dmg": 9},
+        {"name": "长鸣", "kind": "buff", "status": "strength", "value": 2},
+        {"name": "连环击", "kind": "attack", "dmg": 4, "hits": 2}
+      ]
+    },
+    {
+      "id": "xuemu", "name": "雪目妖", "title": "妖物", "sprite": "emy_xuemu.png", "hp": [44, 50], "element": "water", "rank": "normal",
+      "moves": [
+        {"name": "冰掌", "kind": "attack", "dmg": 8},
+        {"name": "雪幕", "kind": "defend_debuff", "block": 7, "status": "weak", "value": 1},
+        {"name": "扑击", "kind": "attack", "dmg": 10}
+      ]
+    },
+    {
+      "id": "shimo", "name": "镇魔将", "title": "精英", "sprite": "emy_shimo.png", "hp": [78, 86], "element": "earth", "rank": "elite",
+      "moves": [
+        {"name": "重击", "kind": "attack", "dmg": 13},
+        {"name": "铁甲", "kind": "defend", "block": 10, "dmg": 4},
+        {"name": "裂地", "kind": "attack_debuff", "dmg": 9, "status": "break", "value": 2},
+        {"name": "蓄势", "kind": "buff", "status": "strength", "value": 2}
+      ]
+    },
+    {
+      "id": "kumian", "name": "凶面尸", "title": "精英", "sprite": "emy_kumian.png", "hp": [70, 78], "element": "fire", "rank": "elite",
+      "moves": [
+        {"name": "钩索", "kind": "attack_debuff", "dmg": 8, "status": "weak", "value": 2},
+        {"name": "毒火", "kind": "attack_debuff", "dmg": 6, "status": "burn", "value": 3},
+        {"name": "长鸣", "kind": "defend_debuff", "block": 8, "status": "break", "value": 2},
+        {"name": "斩命", "kind": "attack", "dmg": 12}
+      ]
+    },
+    {
+      "id": "boss_frost", "name": "霜雪骨魔", "title": "塔主", "sprite": "boss_frost.png", "hp": [150, 150], "element": "water", "rank": "boss",
+      "moves": [
+        {"name": "冰封重掌", "kind": "attack", "dmg": 14},
+        {"name": "霜甲", "kind": "defend", "block": 12, "dmg": 5},
+        {"name": "寒潮", "kind": "attack_debuff", "dmg": 10, "status": "weak", "value": 2},
+        {"name": "万古冰封", "kind": "attack", "dmg": 8, "hits": 2}
+      ],
+      "phase2": {"at": 0.5, "strength": 3, "text": "霜雪骨魔长鸣，寒气大增！"}
+    }
+  ],
+  "encounters": {
+    "early": ["funang", "kuiyan", "liechi"],
+    "mid": ["funang", "kuiyan", "liechi", "xuemu"],
+    "elite": ["shimo", "kumian"],
+    "boss": "boss_frost"
+  }
+}

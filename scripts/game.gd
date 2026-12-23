@@ -1,0 +1,376 @@
+extends Node
+## 全局单局状态 + 数据读取 + 存档（autoload: G）
+
+signal changed
+
+const ELEMENT_NAMES := {"metal": "金", "wood": "木", "water": "水", "fire": "火", "earth": "土", "none": "无"}
+const ELEMENT_COLORS := {
+	"metal": Color("e8c56a"), "wood": Color("86c96e"), "water": Color("6fb7e8"),
+	"fire": Color("ef7a4a"), "earth": Color("c99a62"), "none": Color("c8bca8"),
+}
+const ELEMENT_BEATS := {"metal": "wood", "wood": "earth", "earth": "water", "water": "fire", "fire": "metal"}
+const TYPE_NAMES := {"attack": "攻", "skill": "防", "cultivate": "修"}
+const RARITY_COLORS := {
+	"basic": Color("9a8f80"), "common": Color("c8bca8"),
+	"uncommon": Color("6fb7e8"), "rare": Color("e8c56a"),
+}
+const STATUS_NAMES := {"burn": "灼烧", "break": "破甲", "weak": "虚弱", "poison": "中毒", "strength": "力量"}
+const STATUS_COLORS := {
+	"burn": Color("ef7a4a"), "break": Color("e8c56a"), "weak": Color("8a94b8"),
+	"poison": Color("86c96e"), "strength": Color("ef5a5a"),
+}
+
+## 八层塔：每层给出可选的节点
+const FLOORS := [
+	{"floor": 1, "name": "山门", "nodes": ["battle", "battle"]},
+	{"floor": 2, "name": "石阶", "nodes": ["battle", "event"]},
+	{"floor": 3, "name": "回廊", "nodes": ["battle", "elite"]},
+	{"floor": 4, "name": "偏殿", "nodes": ["event", "shop", "rest"]},
+	{"floor": 5, "name": "中庭", "nodes": ["battle", "elite"]},
+	{"floor": 6, "name": "暗廊", "nodes": ["battle", "event"]},
+	{"floor": 7, "name": "塔顶前厅", "nodes": ["rest", "shop", "chest"]},
+	{"floor": 8, "name": "塔主殿", "nodes": ["boss"]},
+]
+const NODE_NAMES := {
+	"battle": "战斗", "elite": "精英", "event": "奇遇", "shop": "坊市",
+	"rest": "洞府", "chest": "宝箱", "boss": "塔主",
+}
+const NODE_ICONS := {
+	"battle": "nd_battle", "elite": "nd_elite", "event": "nd_event", "shop": "nd_shop",
+	"rest": "nd_rest", "chest": "nd_treasure", "boss": "ic_sword",
+}
+const NODE_DESC := {
+	"battle": "与塔中妖物交手", "elite": "强敌镇守，奖励更丰", "event": "前路未卜，或有奇遇",
+	"shop": "以灵石换取补给", "rest": "调息疗伤或淬炼卡牌", "chest": "开启前人遗留的宝箱",
+	"boss": "击败塔主，镇妖塔重归清静",
+}
+const SAVE_PATH := "user://save.json"
+
+var cards: Dictionary = {}
+var starter_deck: Array = []
+var enemies: Dictionary = {}
+var encounters: Dictionary = {}
+var relics: Dictionary = {}
+var events: Array = []
+var relic_order: Array = []
+
+# ---- 单局状态 ----
+var hero_name := "青霜"
+var hp := 70
+var max_hp := 70
+var base_energy := 3
+var gold := 40
+var deck: Array = []          # [{id, up}]
+var relic_ids: Array = []     # [relic id]
+var floor_no := 1             # 1..8
+var path_kinds: Array = []    # 已通过的节点类型
+var pending_kind := ""        # 当前正在结算的节点
+var pending_enemy := ""       # 当前战斗敌人 id
+var event_queue: Array = []
+var shop_state: Dictionary = {}
+var run_won := false
+var run_over := false
+var rng := RandomNumberGenerator.new()
+
+var main: Node = null         # 由 main.gd 注册，用于切屏
+
+
+func _ready() -> void:
+	var f := FileAccess.open("res://data/cards.json", FileAccess.READ)
+	var cd: Dictionary = JSON.parse_string(f.get_as_text())
+	starter_deck = cd["starter_deck"]
+	for c in cd["cards"]:
+		cards[c["id"]] = c
+	f = FileAccess.open("res://data/enemies.json", FileAccess.READ)
+	var ed: Dictionary = JSON.parse_string(f.get_as_text())
+	for e in ed["enemies"]:
+		enemies[e["id"]] = e
+	encounters = ed["encounters"]
+	f = FileAccess.open("res://data/relics.json", FileAccess.READ)
+	var rd: Dictionary = JSON.parse_string(f.get_as_text())
+	for r in rd["relics"]:
+		relics[r["id"]] = r
+		relic_order.append(r["id"])
+	f = FileAccess.open("res://data/events.json", FileAccess.READ)
+	events = JSON.parse_string(f.get_as_text())["events"]
+	rng.randomize()
+
+
+# ---- 新的一局 ----
+func new_run() -> void:
+	hp = 70
+	max_hp = 70
+	base_energy = 3
+	gold = 40
+	deck = []
+	for id in starter_deck:
+		deck.append({"id": id, "up": false})
+	relic_ids = []
+	floor_no = 1
+	path_kinds = []
+	pending_kind = ""
+	pending_enemy = ""
+	run_won = false
+	run_over = false
+	rng.randomize()
+	save_run()
+	changed.emit()
+
+
+func floor_def(n: int = -1) -> Dictionary:
+	if n < 0:
+		n = floor_no
+	return FLOORS[clampi(n - 1, 0, FLOORS.size() - 1)]
+
+func node_options() -> Array:
+	return floor_def()["nodes"]
+
+func choose_node(kind: String) -> void:
+	pending_kind = kind
+	if kind == "battle" or kind == "elite" or kind == "boss":
+		pending_enemy = _pick_enemy(kind)
+
+
+func _pick_enemy(kind: String) -> String:
+	if kind == "boss":
+		return encounters["boss"]
+	if kind == "elite":
+		var pool: Array = encounters["elite"]
+		return pool[rng.randi() % pool.size()]
+	var key := "early" if floor_no <= 2 else "mid"
+	var pool2: Array = encounters[key]
+	return pool2[rng.randi() % pool2.size()]
+
+
+## 节点结算完成：推进楼层
+func finish_node() -> void:
+	if pending_kind != "":
+		path_kinds.append(pending_kind)
+	pending_kind = ""
+	pending_enemy = ""
+	if floor_no >= 8:
+		run_won = true
+		run_over = true
+		clear_save()
+		changed.emit()
+		return
+	floor_no += 1
+	save_run()
+	changed.emit()
+
+
+# ---- 牌组与法宝 ----
+func card_def(id: String) -> Dictionary:
+	return cards.get(id, {})
+
+func make_card(id: String, up: bool = false) -> Dictionary:
+	return {"id": id, "up": up, "uid": rng.randi()}
+
+func add_card(id: String, up: bool = false) -> void:
+	deck.append({"id": id, "up": up})
+	changed.emit()
+
+func remove_card_at(idx: int) -> void:
+	if idx >= 0 and idx < deck.size():
+		deck.remove_at(idx)
+		changed.emit()
+
+func upgrade_card_at(idx: int) -> bool:
+	if idx >= 0 and idx < deck.size() and not deck[idx]["up"]:
+		deck[idx]["up"] = true
+		changed.emit()
+		return true
+	return false
+
+func upgradable_indices() -> Array:
+	var out: Array = []
+	for i in deck.size():
+		if not deck[i]["up"]:
+			out.append(i)
+	return out
+
+func random_upgrade() -> bool:
+	var idxs := upgradable_indices()
+	if idxs.is_empty():
+		return false
+	return upgrade_card_at(idxs[rng.randi() % idxs.size()])
+
+func add_relic(id: String) -> void:
+	if id == "" or relic_ids.has(id):
+		return
+	relic_ids.append(id)
+	var r: Dictionary = relics[id]
+	if r["hook"] == "max_hp":
+		max_hp += int(r["value"])
+		hp = mini(max_hp, hp + int(r["value"]))
+	if r["hook"] == "energy":
+		base_energy += int(r["value"])
+	changed.emit()
+
+func has_relic(id: String) -> bool:
+	return relic_ids.has(id)
+
+func relic_sum(hook: String) -> int:
+	var t := 0
+	for id in relic_ids:
+		var r: Dictionary = relics[id]
+		if r["hook"] == hook:
+			t += int(r["value"])
+	return t
+
+func reload_relic_effects() -> void:
+	# 读档后重新结算静态法宝（聚灵珠/聚宝盆等）
+	base_energy = 3 + relic_sum("energy")
+
+func random_relic(exclude: Array = []) -> String:
+	var pool: Array = []
+	for id in relic_order:
+		if not relic_ids.has(id) and not exclude.has(id):
+			pool.append(id)
+	if pool.is_empty():
+		return ""
+	return pool[rng.randi() % pool.size()]
+
+func random_card_id(rarity_filter: Array = []) -> String:
+	var pool: Array = []
+	for id in cards:
+		var c: Dictionary = cards[id]
+		if c["rarity"] == "basic":
+			continue
+		if rarity_filter.is_empty() or rarity_filter.has(c["rarity"]):
+			pool.append(id)
+	return pool[rng.randi() % pool.size()]
+
+func next_event() -> Dictionary:
+	if event_queue.is_empty():
+		event_queue = []
+		for e in events:
+			event_queue.append(e["id"])
+		for i in range(event_queue.size() - 1, 0, -1):
+			var j := rng.randi() % (i + 1)
+			var t = event_queue[i]
+			event_queue[i] = event_queue[j]
+			event_queue[j] = t
+	var eid: String = event_queue.pop_back()
+	for e in events:
+		if e["id"] == eid:
+			return e
+	return events[0]
+
+func random_card_choices(count: int = 3) -> Array:
+	var out: Array = []
+	var guard := 0
+	while out.size() < count and guard < 100:
+		guard += 1
+		var rar := ["common", "uncommon"]
+		if floor_no >= 4:
+			rar.append("common")
+		if floor_no >= 5 or pending_kind == "elite":
+			rar.append("rare")
+		var id := random_card_id(rar)
+		if not out.has(id) and id != "":
+			out.append(id)
+	return out
+
+# ---- 数值结算 ----
+func card_effects(entry: Dictionary) -> Array:
+	var c: Dictionary = card_def(entry["id"])
+	var ups: Dictionary = c.get("up", {})
+	var out: Array = []
+	for ef in c["effects"]:
+		var e: Dictionary = ef.duplicate()
+		var key := ""
+		match e["kind"]:
+			"damage": key = "damage"
+			"block": key = "block"
+			"heal": key = "heal"
+			"draw": key = "draw"
+			"energy": key = "energy"
+			"apply_enemy", "apply_self": key = e["status"]
+		if entry.get("up", false) and ups.has(key):
+			e["value"] = int(e["value"]) + int(ups[key])
+		out.append(e)
+	return out
+
+func card_desc(entry: Dictionary) -> String:
+	var parts: Array = []
+	for e in card_effects(entry):
+		match e["kind"]:
+			"damage":
+				var hits := int(e.get("hits", 1))
+				if hits > 1:
+					parts.append("造成 %d 点伤害 %d 次" % [int(e["value"]), hits])
+				else:
+					parts.append("造成 %d 点伤害" % int(e["value"]))
+			"block":
+				parts.append("获得 %d 点护盾" % int(e["value"]))
+			"heal":
+				parts.append("回复 %d 点气血" % int(e["value"]))
+			"draw":
+				parts.append("抽 %d 张牌" % int(e["value"]))
+			"energy":
+				parts.append("获得 %d 点灵力" % int(e["value"]))
+			"apply_enemy":
+				parts.append("施加 %d 层%s" % [int(e["value"]), STATUS_NAMES[e["status"]]])
+			"apply_self":
+				parts.append("获得 %d 层%s" % [int(e["value"]), STATUS_NAMES[e["status"]]])
+	return "\n".join(parts)
+
+func card_display_name(entry: Dictionary) -> String:
+	var n: String = card_def(entry["id"])["name"]
+	if entry.get("up", false):
+		n += "·悟"
+	return n
+
+func heal(n: int) -> int:
+	var before := hp
+	hp = clampi(hp + n, 0, max_hp)
+	changed.emit()
+	return hp - before
+
+
+# ---- 存档 ----
+func save_run() -> void:
+	if run_over:
+		return
+	var data := {
+		"hp": hp, "max_hp": max_hp, "gold": gold, "deck": deck,
+		"relics": relic_ids, "floor": floor_no, "path": path_kinds,
+	}
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify(data))
+
+func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+func load_run() -> bool:
+	if not has_save():
+		return false
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var data = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		return false
+	hp = int(data["hp"])
+	max_hp = int(data["max_hp"])
+	gold = int(data["gold"])
+	deck = []
+	for e in data["deck"]:
+		deck.append({"id": e["id"], "up": bool(e["up"])})
+	relic_ids = []
+	for r in data["relics"]:
+		relic_ids.append(r)
+	floor_no = int(data["floor"])
+	path_kinds = []
+	for k in data["path"]:
+		path_kinds.append(k)
+	pending_kind = ""
+	pending_enemy = ""
+	run_won = false
+	run_over = false
+	reload_relic_effects()
+	changed.emit()
+	return true
+
+func clear_save() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))

@@ -1,0 +1,263 @@
+extends Control
+## 坊市：买卡 / 买法宝 / 花灵石删牌
+
+var params: Dictionary = {}
+var for_sale_cards: Array = []   # [{id, price, sold}]
+var for_sale_relics: Array = []  # [{id, price, sold}]
+var remove_price := 40
+var _tooltip: CardTooltip
+var _card_layer: Control
+var _relic_layer: Control
+var _gold_lbl: Label
+var _card_x0 := 660.0
+var _popup: DeckPopup = null
+var _msg := ""
+var _msg_t := 0.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var bgtr := UIKit.put_bg(self, "bg/shop_bg.png")
+	bgtr.z_index = -10
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.025, 0.035, 0.6)
+	dim.size = Vector2(1920, 1080)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.z_index = -9
+	add_child(dim)
+	# 商品生成
+	var ids: Array = G.random_card_choices(3)
+	for id in ids:
+		var c: Dictionary = G.card_def(id)
+		var price: int = 35
+		match c["rarity"]:
+			"uncommon": price = 50
+			"rare": price = 72
+		for_sale_cards.append({"id": id, "price": price, "sold": false})
+	var ex: Array = []
+	for k in 2:
+		var rid: String = G.random_relic(ex)
+		if rid != "":
+			ex.append(rid)
+			for_sale_relics.append({"id": rid, "price": 65, "sold": false})
+	_tooltip = CardTooltip.new()
+	add_child(_tooltip)
+	_card_layer = Control.new()
+	_card_layer.position = Vector2.ZERO
+	_card_layer.size = Vector2(1920, 1080)
+	_card_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_card_layer)
+	_relic_layer = Control.new()
+	_relic_layer.position = Vector2.ZERO
+	_relic_layer.size = Vector2(1920, 1080)
+	_relic_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_relic_layer)
+
+	var leave := UIKit.make_button("离开坊市", Vector2(280, 76), 30, "dark")
+	leave.position = Vector2(1580, 970)
+	leave.pressed.connect(_leave)
+	add_child(leave)
+
+	_gold_lbl = UIKit.mk_label("", 30, UIKit.C["gold"])
+	_gold_lbl.position = Vector2(1640, 56)
+	add_child(_gold_lbl)
+	_refresh()
+
+
+func _refresh() -> void:
+	_gold_lbl.text = "灵石 %d" % G.gold
+	for ch in _card_layer.get_children():
+		ch.queue_free()
+	for ch in _relic_layer.get_children():
+		ch.queue_free()
+	# 卡牌
+	var n := for_sale_cards.size()
+	var x0: float = 960.0 - (n * CardView.W + (n - 1) * 48.0) * 0.5
+	_card_x0 = x0
+	for i in n:
+		var item: Dictionary = for_sale_cards[i]
+		var cv := CardView.new()
+		cv.set_entry({"id": item["id"], "up": false})
+		cv.position = Vector2(x0 + i * (CardView.W + 48.0), 216)
+		cv.price_text = str(item["price"])
+		cv.set_playable(not item["sold"])
+		cv.hovered.connect(_on_card_hover)
+		cv.clicked.connect(_on_card_clicked.bind(i))
+		_card_layer.add_child(cv)
+		if item["sold"]:
+			var sold := UIKit.mk_label("已售出", 30, UIKit.C["bad"])
+			sold.position = cv.position + Vector2(36, 96)
+			sold.z_index = 5
+			_card_layer.add_child(sold)
+	# 法宝 + 删牌服务
+	var rx := 300.0
+	for i in for_sale_relics.size():
+		var it: Dictionary = for_sale_relics[i]
+		var r: Dictionary = G.relics[it["id"]]
+		var item_view := _ShopItem.new()
+		item_view.kind = "relic"
+		item_view.relic = r
+		item_view.price = int(it["price"])
+		item_view.sold = it["sold"]
+		item_view.position = Vector2(rx + i * 440.0, 620)
+		item_view.size = Vector2(400, 170)
+		item_view.clicked.connect(_on_relic_clicked.bind(i))
+		_relic_layer.add_child(item_view)
+	var sv := _ShopItem.new()
+	sv.kind = "remove"
+	sv.title = "净化牌组"
+	sv.desc = "从牌组中永久移除一张牌"
+	sv.price = remove_price
+	sv.position = Vector2(rx + 2 * 440.0, 620)
+	sv.size = Vector2(400, 170)
+	sv.clicked.connect(_on_remove_pressed)
+	_relic_layer.add_child(sv)
+	# 更新服务禁用状态
+	if for_sale_relics.size() > 0:
+		for ch in _relic_layer.get_children():
+			if ch is _ShopItem:
+				ch.queue_redraw()
+	queue_redraw()
+
+
+func _on_card_hover(cv, on: bool) -> void:
+	if on:
+		_tooltip.show_card(cv.entry, "售价 %s 灵石" % cv.price_text)
+		_tooltip.position = Vector2(clampf(cv.position.x + 84 - CardTooltip.W * 0.5, 20, 1920 - CardTooltip.W - 20), cv.position.y - _tooltip._h - 10)
+	else:
+		_tooltip.hide_card()
+
+
+func _toast(msg: String) -> void:
+	_msg = msg
+	_msg_t = 1.8
+	queue_redraw()
+
+
+func _on_card_clicked(_cv, i: int) -> void:
+	var item: Dictionary = for_sale_cards[i]
+	if item["sold"]:
+		return
+	if G.gold < int(item["price"]):
+		_toast("灵石不足")
+		return
+	G.gold -= int(item["price"])
+	item["sold"] = true
+	G.add_card(item["id"])
+	_toast("获得卡牌「%s」" % G.card_def(item["id"])["name"])
+	_refresh()
+
+
+func _on_relic_clicked(i: int) -> void:
+	var it: Dictionary = for_sale_relics[i]
+	if it["sold"]:
+		return
+	if G.gold < int(it["price"]):
+		_toast("灵石不足")
+		return
+	G.gold -= int(it["price"])
+	it["sold"] = true
+	G.add_relic(it["id"])
+	_toast("获得法宝「%s」" % G.relics[it["id"]]["name"])
+	_refresh()
+
+
+func _on_remove_pressed() -> void:
+	if _popup != null:
+		return
+	if G.deck.size() <= 5:
+		_toast("牌组不可少于五张")
+		return
+	if G.gold < remove_price:
+		_toast("灵石不足")
+		return
+	_popup = DeckPopup.new().setup(G.deck, "选择一张牌移除", true, "消耗 %d 灵石 · 永久移除" % remove_price)
+	_popup.picked.connect(_on_remove_picked)
+	_popup.closed.connect(func(): _popup = null)
+	add_child(_popup)
+
+
+func _on_remove_picked(idx: int) -> void:
+	if G.gold < remove_price:
+		return
+	G.gold -= remove_price
+	var nm: String = G.card_def(G.deck[idx]["id"])["name"]
+	G.remove_card_at(idx)
+	_toast("已移除「%s」" % nm)
+	_refresh()
+
+
+func _process(delta: float) -> void:
+	if _msg_t > 0.0:
+		_msg_t -= delta
+		queue_redraw()
+
+
+func _leave() -> void:
+	G.finish_node()
+	G.main.goto("map")
+
+
+func _draw() -> void:
+	UIKit.draw_screen_header(self, "坊市", "以灵石换取机缘 · 每次经过只此一回")
+	UIKit.draw_text(self, "卡牌", Vector2(_card_x0 + 4, 192), 24, UIKit.C["text_dim"])
+	UIKit.draw_text(self, "法宝 · 服务", Vector2(304, 600), 24, UIKit.C["text_dim"])
+	if _msg_t > 0.0:
+		UIKit.draw_text_c(self, _msg, Vector2(960, 900), 32, Color(1.0, 0.86, 0.5, minf(1.0, _msg_t * 2.0)))
+
+
+func test_buy_all() -> void:
+	# 自动跑测：按顺序尝试购买
+	for i in for_sale_cards.size():
+		if not for_sale_cards[i]["sold"] and G.gold >= int(for_sale_cards[i]["price"]):
+			_on_card_clicked(null, i)
+			break
+	if not for_sale_relics.is_empty() and not for_sale_relics[0]["sold"] and G.gold >= int(for_sale_relics[0]["price"]):
+		_on_relic_clicked(0)
+
+
+class _ShopItem extends Control:
+	signal clicked
+	var kind := "relic"
+	var relic: Dictionary = {}
+	var title := ""
+	var desc := ""
+	var price := 0
+	var sold := false
+	var _hover := false
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_entered.connect(func(): _hover = true; queue_redraw())
+		mouse_exited.connect(func(): _hover = false; queue_redraw())
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			clicked.emit()
+
+	func _draw() -> void:
+		if kind == "relic":
+			title = relic["name"]
+			desc = relic["desc"]
+		var affordable: bool = G.gold >= price and not sold
+		var fill: Color = Color("34221a") if (_hover and affordable) else Color("221713")
+		if sold:
+			fill = Color("181412")
+		UIKit.draw_panel(self, Rect2(Vector2.ZERO, size), {"fill": fill, "border": UIKit.C["copper_hi"] if (_hover and affordable) else UIKit.C["copper"], "pad": 4, "alpha": 0.97})
+		if kind == "relic":
+			draw_texture_rect(UIKit.icon(relic["icon"]), Rect2(26, 30, 56, 56), false)
+		else:
+			draw_texture_rect(UIKit.icon("ic_talisman"), Rect2(26, 30, 56, 56), false)
+		var tc: Color = UIKit.C["gold"] if not sold else Color("6a5e52")
+		UIKit.draw_text(self, title, Vector2(100, 62), 32, tc)
+		var wdesc: String = UIKit.wrap_text(desc, 20, 220.0)
+		var ly := 94.0
+		for ln in wdesc.split("\n").slice(0, 2):
+			UIKit.draw_text(self, ln, Vector2(100, ly), 20, UIKit.C["text_dim"] if not sold else Color("5a5048"))
+			ly += 24.0
+		# 价格
+		var px := size.x - 122
+		draw_texture_rect(UIKit.icon("ic_artifact"), Rect2(px, 26, 28, 28), false)
+		UIKit.draw_text(self, str(price), Vector2(px + 34, 50), 28, UIKit.C["gold"] if affordable else (Color("6a5e52") if sold else UIKit.C["bad"]))
+		if sold:
+			UIKit.draw_text(self, "已售出", Vector2(size.x - 120, 140), 24, UIKit.C["bad"])
