@@ -266,6 +266,49 @@ func _apply_effect(e: Dictionary, elem: String, ev: Array) -> void:
 		"apply_self":
 			_add_status(status, e["status"], int(e["value"]), ev, "player")
 
+# ---- 武器 ----
+func can_use_weapon(idx: int) -> bool:
+	if over or ended:
+		return false
+	if idx < 0 or idx >= G.weapon_items.size():
+		return false
+	return int(G.weapon_items[idx]["uses"]) > 0
+
+
+func use_weapon(idx: int) -> Array:
+	var ev: Array = []
+	if not can_use_weapon(idx):
+		return ev
+	var item: Dictionary = G.weapon_items[idx]
+	var wd: Dictionary = G.weapon_def(str(item["id"]))
+	if wd.is_empty():
+		return ev
+	item["uses"] = int(item["uses"]) - 1
+	var elem: String = str(wd.get("element", "none"))
+	ev.append({"type": "weapon_use", "name": wd["name"], "icon": wd["icon"], "idx": idx, "uses": int(item["uses"])})
+	var dmg := int(wd.get("damage", 0))
+	var hits := int(wd.get("hits", 0))
+	for i in hits:
+		if enemy_hp <= 0:
+			break
+		var r := calc_player_damage(dmg, elem, enemy_status)
+		var dealt := _deal_to_enemy(r["dmg"], ev, r["crit"], r["broken"])
+		ev.append({"type": "hit", "target": "enemy", "amount": dealt["hp"], "blocked": dealt["blocked"], "crit": r["crit"], "broken": r["broken"]})
+	if enemy_hp <= 0:
+		over = true
+		won = true
+		ev.append({"type": "death", "target": "enemy"})
+	else:
+		for e in wd.get("effects", []):
+			_apply_effect(e, elem, ev)
+			if over:
+				break
+		if not over:
+			_check_phase2(ev)
+	_check_end(ev)
+	return ev
+
+
 func _add_status(st: Dictionary, key: String, val: int, ev: Array, target: String) -> void:
 	if val == 0:
 		return

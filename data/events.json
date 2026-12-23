@@ -43,6 +43,15 @@
         {"label": "细读石文", "hint": "获得 25 灵石", "effect": {"gold": 25}},
         {"label": "以血喂石", "hint": "最大气血 +10，失去 8 点气血", "effect": {"max_hp": 10, "hp": -8}}
       ]
+    },
+    {
+      "id": "armory", "title": "废弃兵器冢", "bg": "event_bg.png",
+      "text": "山坳里半埋着旧年兵冢，断剑残戟间尚有一件兵器未失锋锐，只是取之须费气力。",
+      "options": [
+        {"label": "拔出那件兵器", "hint": "获得一件随机兵器，失去 7 点气血", "effect": {"add_weapon": "random", "hp": -7}},
+        {"label": "拾些碎铜", "hint": "获得 30 灵石", "effect": {"gold": 30}},
+        {"label": "将兵刃磨一遍", "hint": "所有兵器次数补满", "effect": {"refill_weapons": true}}
+      ]
     }
   ]
 }

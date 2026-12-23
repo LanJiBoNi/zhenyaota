@@ -128,6 +128,17 @@ func _apply_effect(eff: Dictionary) -> Array:
 				lines.append("牌意通明，一张牌获得提升")
 		else:
 			lines.append("牌组已臻圆满，无牌可悟")
+	if eff.has("add_weapon"):
+		var wid := str(eff["add_weapon"])
+		if wid == "random" or wid == "":
+			wid = G.random_weapon()
+		if wid != "" and G.add_weapon(wid):
+			lines.append("获得兵器「%s」" % str(G.weapon_def(wid)["name"]))
+		elif wid != "":
+			lines.append("兵匣已满，兵器留在了原处")
+	if eff.has("refill_weapons"):
+		G.refill_weapons()
+		lines.append("兵器尽数归匣，次数复满")
 	if lines.is_empty():
 		lines.append("风过无痕，什么也没有发生。")
 	return lines

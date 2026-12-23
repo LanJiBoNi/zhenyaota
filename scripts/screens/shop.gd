@@ -4,6 +4,7 @@ extends Control
 var params: Dictionary = {}
 var for_sale_cards: Array = []   # [{id, price, sold}]
 var for_sale_relics: Array = []  # [{id, price, sold}]
+var for_sale_weapon: Dictionary = {}  # {id, price, sold}
 var remove_price := 40
 var _tooltip: CardTooltip
 var _card_layer: Control
@@ -35,11 +36,14 @@ func _ready() -> void:
 			"rare": price = 72
 		for_sale_cards.append({"id": id, "price": price, "sold": false})
 	var ex: Array = []
-	for k in 2:
+	for k in 1:
 		var rid: String = G.random_relic(ex)
 		if rid != "":
 			ex.append(rid)
 			for_sale_relics.append({"id": rid, "price": 65, "sold": false})
+	var wid: String = G.random_weapon()
+	if wid != "" and G.weapon_items.size() < 3:
+		for_sale_weapon = {"id": wid, "price": 80, "sold": false}
 	_tooltip = CardTooltip.new()
 	add_child(_tooltip)
 	_card_layer = Control.new()
@@ -121,6 +125,20 @@ func _refresh() -> void:
 	sv.size = Vector2(400, 170)
 	sv.clicked.connect(_on_remove_pressed)
 	_relic_layer.add_child(sv)
+	# 武器（第 2 列）
+	if not for_sale_weapon.is_empty():
+		var wd: Dictionary = G.weapon_def(str(for_sale_weapon["id"]))
+		var wv := _ShopItem.new()
+		wv.kind = "weapon"
+		wv.icon_name = str(wd["icon"])
+		wv.title = str(wd["name"])
+		wv.desc = "%s（%d 次）" % [str(wd["desc"]), int(wd["uses"])]
+		wv.price = int(for_sale_weapon["price"])
+		wv.sold = bool(for_sale_weapon["sold"])
+		wv.position = Vector2(rx + 1 * 440.0, 620)
+		wv.size = Vector2(400, 170)
+		wv.clicked.connect(_on_weapon_pressed)
+		_relic_layer.add_child(wv)
 	# 更新服务禁用状态
 	if for_sale_relics.size() > 0:
 		for ch in _relic_layer.get_children():
@@ -171,6 +189,23 @@ func _on_relic_clicked(i: int) -> void:
 	_refresh()
 
 
+func _on_weapon_pressed() -> void:
+	if for_sale_weapon.is_empty() or for_sale_weapon["sold"]:
+		return
+	if G.weapon_items.size() >= 3:
+		_toast("兵匣已满 · 最多三把")
+		return
+	if G.gold < int(for_sale_weapon["price"]):
+		_toast("灵石不足")
+		return
+	if not G.add_weapon(str(for_sale_weapon["id"])):
+		return
+	G.gold -= int(for_sale_weapon["price"])
+	for_sale_weapon["sold"] = true
+	_toast("获得兵器「%s」" % G.weapon_def(str(for_sale_weapon["id"]))["name"])
+	_refresh()
+
+
 func _on_remove_pressed() -> void:
 	if _popup != null:
 		return
@@ -212,7 +247,7 @@ func _draw() -> void:
 	# 列标题：铜色菱形 + 文字，与各自列左缘对齐
 	UIKit.draw_text(self, "卡牌", Vector2(_card_x0 - 4, 196), 24, UIKit.C["text_dim"])
 	draw_rect(Rect2(_card_x0 - 22, 180, 10, 10), UIKit.C["copper"])
-	UIKit.draw_text(self, "法宝 · 服务", Vector2(304, 604), 24, UIKit.C["text_dim"])
+	UIKit.draw_text(self, "法宝 · 兵器 · 服务", Vector2(304, 604), 24, UIKit.C["text_dim"])
 	draw_rect(Rect2(286, 588, 10, 10), UIKit.C["copper"])
 	if _msg_t > 0.0:
 		UIKit.draw_text_c(self, _msg, Vector2(960, 900), 32, Color(1.0, 0.86, 0.5, minf(1.0, _msg_t * 2.0)))
@@ -226,6 +261,8 @@ func test_buy_all() -> void:
 			break
 	if not for_sale_relics.is_empty() and not for_sale_relics[0]["sold"] and G.gold >= int(for_sale_relics[0]["price"]):
 		_on_relic_clicked(0)
+	if not for_sale_weapon.is_empty() and not for_sale_weapon["sold"] and G.gold >= int(for_sale_weapon["price"]):
+		_on_weapon_pressed()
 
 
 class _ShopItem extends Control:
@@ -263,7 +300,7 @@ class _ShopItem extends Control:
 			draw_texture_rect(UIKit.icon(icon_name), Rect2(18, 24, 72, 72), false)
 		var tc: Color = UIKit.C["gold"] if not sold else Color("6a5e52")
 		UIKit.draw_text(self, title, Vector2(100, 62), 32, tc)
-		var wdesc: String = UIKit.wrap_text(desc, 20, 210.0)
+		var wdesc: String = UIKit.wrap_text(desc, 20, 268.0)
 		var ly := 98.0
 		for ln in wdesc.split("\n").slice(0, 2):
 			UIKit.draw_text(self, ln, Vector2(100, ly), 20, UIKit.C["text_dim"] if not sold else Color("5a5048"))

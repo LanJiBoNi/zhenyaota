@@ -1,0 +1,121 @@
+{
+ "weapons": [
+  {
+   "id": "fei_jian_box",
+   "name": "飞剑匣",
+   "desc": "御三柄飞剑，每柄 6 点伤害",
+   "uses": 3,
+   "damage": 6,
+   "hits": 3,
+   "element": "metal",
+   "rarity": "common",
+   "effects": [],
+   "icon": "ic_sword",
+   "art": "ui/part_enemy_3x"
+  },
+  {
+   "id": "lei_fu",
+   "name": "雷符",
+   "desc": "引雷一击 11 点，附 3 层灼烧",
+   "uses": 2,
+   "damage": 11,
+   "hits": 1,
+   "element": "fire",
+   "rarity": "uncommon",
+   "effects": [
+    {"kind": "apply_enemy", "status": "burn", "value": 3}
+   ],
+   "icon": "ic_fire",
+   "art": "ui/part_enemy_3x"
+  },
+  {
+   "id": "po_jun_nu",
+   "name": "破军弩",
+   "desc": "两连射，每箭 7 点并破甲 2",
+   "uses": 2,
+   "damage": 7,
+   "hits": 2,
+   "element": "metal",
+   "rarity": "uncommon",
+   "effects": [
+    {"kind": "apply_enemy", "status": "break", "value": 2}
+   ],
+   "icon": "ic_intent_atk",
+   "art": "ui/part_enemy_3x"
+  },
+  {
+   "id": "shui_ling_fan",
+   "name": "水灵幡",
+   "desc": "挥幡生雾，得 13 点护盾",
+   "uses": 3,
+   "damage": 0,
+   "hits": 0,
+   "element": "water",
+   "rarity": "common",
+   "effects": [
+    {"kind": "block", "value": 13}
+   ],
+   "icon": "ic_shield",
+   "art": "ui/part_enemy_3x"
+  },
+  {
+   "id": "du_ding",
+   "name": "百毒鼎",
+   "desc": "毒烟弥漫：中毒 5 层，无视护盾",
+   "uses": 2,
+   "damage": 3,
+   "hits": 1,
+   "element": "wood",
+   "rarity": "uncommon",
+   "effects": [
+    {"kind": "apply_enemy", "status": "poison", "value": 5}
+   ],
+   "icon": "ic_pill",
+   "art": "ui/part_enemy_3x"
+  },
+  {
+   "id": "tie_shan",
+   "name": "玄铁扇",
+   "desc": "两扇拍出 5 点伤害并使其虚弱 1",
+   "uses": 3,
+   "damage": 5,
+   "hits": 2,
+   "element": "earth",
+   "rarity": "common",
+   "effects": [
+    {"kind": "apply_enemy", "status": "weak", "value": 1}
+   ],
+   "icon": "ic_earth",
+   "art": "ui/part_enemy_3x"
+  },
+  {
+   "id": "qu_yao_ling",
+   "name": "驱妖铃",
+   "desc": "摇铃扰神：抽 2 张牌，灵力 +1",
+   "uses": 2,
+   "damage": 0,
+   "hits": 0,
+   "element": "none",
+   "rarity": "uncommon",
+   "effects": [
+    {"kind": "draw", "value": 2},
+    {"kind": "energy", "value": 1}
+   ],
+   "icon": "ic_qi",
+   "art": "ui/part_enemy_3x"
+  },
+  {
+   "id": "tu_long_dao",
+   "name": "屠龙刀",
+   "desc": "一击 24 点，重器只余一用",
+   "uses": 1,
+   "damage": 24,
+   "hits": 1,
+   "element": "metal",
+   "rarity": "rare",
+   "effects": [],
+   "icon": "ic_forge",
+   "art": "ui/part_enemy_3x"
+  }
+ ]
+}

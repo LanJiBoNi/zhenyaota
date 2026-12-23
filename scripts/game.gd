@@ -58,6 +58,8 @@ var encounters: Dictionary = {}
 var relics: Dictionary = {}
 var events: Array = []
 var relic_order: Array = []
+var weapons: Dictionary = {}
+var weapon_order: Array = []
 var chars: Dictionary = {}
 var char_order: Array = []
 
@@ -83,6 +85,7 @@ var base_energy := 3
 var gold := 40
 var deck: Array = []          # [{id, up}]
 var relic_ids: Array = []     # [relic id]
+var weapon_items: Array = []  # [{id, uses}]  最多 3 把
 var floor_no := 1             # 1..8
 var path_kinds: Array = []    # 已通过的节点类型
 var pending_kind := ""        # 当前正在结算的节点
@@ -120,6 +123,11 @@ func _ready() -> void:
 	for c in chd["chars"]:
 		chars[c["id"]] = c
 		char_order.append(c["id"])
+	f = FileAccess.open("res://data/weapons.json", FileAccess.READ)
+	var wd: Dictionary = JSON.parse_string(f.get_as_text())
+	for w in wd["weapons"]:
+		weapons[w["id"]] = w
+		weapon_order.append(w["id"])
 	load_progress()
 	apply_char(char_id)
 	rng.randomize()
@@ -211,6 +219,7 @@ func new_run(cid: String = "", asc_val: int = -1) -> void:
 	for id in c["deck"]:
 		deck.append({"id": id, "up": false})
 	relic_ids = []
+	weapon_items = []
 	floor_no = 1
 	path_kinds = []
 	pending_kind = ""
@@ -218,6 +227,8 @@ func new_run(cid: String = "", asc_val: int = -1) -> void:
 	run_won = false
 	run_over = false
 	last_unlock = ""
+	if OS.has_environment("ZYT_DEBUG_LOADOUT"):
+		debug_loadout()
 	rng.randomize()
 	save_run()
 	changed.emit()
@@ -348,6 +359,59 @@ func reload_relic_effects() -> void:
 	# 读档后重新结算静态法宝（聚灵珠/聚宝盆等）
 	base_energy = 3 + relic_sum("energy")
 
+# ---- 武器 ----
+func weapon_def(id: String) -> Dictionary:
+	return weapons.get(id, {})
+
+
+func add_weapon(id: String, uses: int = -1) -> bool:
+	if id == "" or not weapons.has(id):
+		return false
+	if weapon_items.size() >= 3:
+		return false
+	var u: int = uses if uses > 0 else int(weapons[id]["uses"])
+	weapon_items.append({"id": id, "uses": u})
+	changed.emit()
+	return true
+
+
+func has_weapon(id: String) -> bool:
+	for w in weapon_items:
+		if w["id"] == id:
+			return true
+	return false
+
+
+func random_weapon(exclude: Array = []) -> String:
+	var pool: Array = []
+	for id in weapon_order:
+		if not has_weapon(id) and not exclude.has(id):
+			pool.append(id)
+	if pool.is_empty():
+		return ""
+	return pool[rng.randi() % pool.size()]
+
+
+func refill_weapons() -> void:
+	## 洞府打磨 / 事件补给：每把武器补满次数
+	for w in weapon_items:
+		w["uses"] = int(weapon_def(w["id"])["uses"])
+	changed.emit()
+
+
+func debug_loadout() -> void:
+	## 自动跑测钩子：塞满 6 件法宝 + 3 把武器
+	relic_ids = []
+	weapon_items = []
+	for i in mini(6, relic_order.size()):
+		add_relic(relic_order[i])
+	var wids: Array = ["fei_jian_box", "lei_fu", "du_ding"]
+	for wid in wids:
+		if weapon_items.size() < 3:
+			add_weapon(wid)
+	changed.emit()
+
+
 func random_relic(exclude: Array = []) -> String:
 	var pool: Array = []
 	for id in relic_order:
@@ -462,7 +526,7 @@ func save_run() -> void:
 	var data := {
 		"hp": hp, "max_hp": max_hp, "gold": gold, "deck": deck,
 		"relics": relic_ids, "floor": floor_no, "path": path_kinds,
-		"char": char_id, "asc": asc,
+		"char": char_id, "asc": asc, "weapons": weapon_items,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	f.store_string(JSON.stringify(data))
@@ -488,6 +552,10 @@ func load_run() -> bool:
 	relic_ids = []
 	for r in data["relics"]:
 		relic_ids.append(r)
+	weapon_items = []
+	for w in data.get("weapons", []):
+		if typeof(w) == TYPE_DICTIONARY and weapons.has(str(w.get("id", ""))):
+			weapon_items.append({"id": str(w["id"]), "uses": int(w.get("uses", 1))})
 	floor_no = int(data["floor"])
 	path_kinds = []
 	for k in data["path"]:

@@ -59,6 +59,28 @@ func _run() -> void:
 	G.main.current.test_fill_hand(6)
 	await _wait(0.3)
 	await G.main.shot("03c3_battle_hand6.png")
+	# ---- S3 满配：6 法宝 + 3 兵器 + 10 手牌 ----
+	var bak_relics: Array = G.relic_ids.duplicate()
+	var bak_weapons: Array = G.weapon_items.duplicate(true)
+	G.debug_loadout()
+	G.main.current.test_fill_hand(10)
+	await _wait(0.45)
+	await G.main.shot("03c_battle_full.png")
+	await G.main.current.test_use_weapon(0)
+	await _wait(0.5)
+	await G.main.shot("03d_battle_weapon_use.png")
+	G.main.current.test_rack_hover(1)
+	await _wait(0.3)
+	await G.main.shot("03d2_battle_rack_hover.png")
+	G.main.current.test_rack_hover(-1)
+	G.main.current.test_hover(4)
+	await _wait(0.4)
+	await G.main.shot("03e_battle_hand10_hover.png")
+	G.main.current.test_hover(-1)
+	# 还原跑测注入的满配，避免污染后续商店/洞府/奇遇截图
+	G.relic_ids = bak_relics
+	G.weapon_items = bak_weapons
+	G.main.current.rack.queue_redraw()
 	await _auto_battle()
 	await _await_screen(["reward", "result"])
 	if G.main.current_name == "reward":
@@ -204,6 +226,29 @@ func _run() -> void:
 	G.main.current.test_upgrade_pick()
 	await _wait(0.5)
 	await G.main.shot("07d_rest_upgrade_done.png")
+
+	# 奇遇：废弃兵器冢（S3 新增：拔兵器 / 拾碎铜 / 磨兵器）
+	G.floor_no = 5
+	G.event_queue = ["armory"]
+	G.main.goto("event")
+	await _wait(0.8)
+	await G.main.shot("05d_event_armory.png")
+	G.main.current.test_choose(2)
+	await _wait(0.5)
+	await G.main.shot("05e_event_armory_result.png")
+	G.main.current.test_continue()
+	await _await_screen(["map"])
+
+	# 洞府：打磨兵器（S3）
+	G.floor_no = 5
+	G.weapon_items = [{"id": "fei_jian_box", "uses": 1}, {"id": "lei_fu", "uses": 2}]
+	G.pending_kind = "rest"
+	G.main.goto("rest")
+	await _wait(0.7)
+	await G.main.shot("07e_rest_weapons.png")
+	G.main.current.test_rest()
+	await _wait(0.5)
+	await G.main.shot("07f_rest_weapons_done.png")
 
 	# ---------- 通关后：角色页解锁态 ----------
 	G.main.goto("charselect")

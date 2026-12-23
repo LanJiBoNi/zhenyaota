@@ -44,7 +44,7 @@ func _ready() -> void:
 	var heal_n := int(G.max_hp * 0.3)
 	var o1 := _BigOpt.new()
 	o1.title = "调息"
-	o1.desc = "回复 30%% 气血（+%d）" % mini(heal_n, G.max_hp - G.hp)
+	o1.desc = "回复 30%% 气血（+%d）%s" % [mini(heal_n, G.max_hp - G.hp), ("\n并打磨兵器各 1 次" if not G.weapon_items.is_empty() else "")]
 	o1.icon_name = "ic_r_pill"
 	o1.position = Vector2(150, 170)
 	o1.size = Vector2(380, 260)
@@ -86,10 +86,23 @@ func _on_rest() -> void:
 		return
 	_done = true
 	var got: int = G.heal(int(G.max_hp * 0.3))
+	var wfix := _tend_weapons()
 	for o in _opts:
 		o.queue_free()
 	_opts.clear()
-	_show_result("调息完毕，气血 +%d" % got, "静坐一夜，气息渐稳。")
+	_show_result("调息完毕，气血 +%d" % got if got > 0 else "调息完毕，气血已满", "静坐一夜，气息渐稳。" if wfix == 0 else "静坐一夜，气息渐稳；顺手打磨了 %d 件兵器。" % wfix)
+
+
+func _tend_weapons() -> int:
+	## 调息时顺手打磨兵器：每把 +1 次（不超上限）
+	var n := 0
+	for w in G.weapon_items:
+		var mx := int(G.weapon_def(str(w["id"]))["uses"])
+		if int(w["uses"]) < mx:
+			w["uses"] = int(w["uses"]) + 1
+			n += 1
+	G.changed.emit()
+	return n
 
 
 func _on_upgrade() -> void:

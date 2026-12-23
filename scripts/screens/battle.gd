@@ -21,6 +21,8 @@ var _time := 0.0
 var _ended_handled := false
 var hover_idx := -1
 var _hover_lock := false
+var _rack_hover_lock := false
+var _floats: Array = []
 var _base_rects: Array = []
 
 var hand_root: Control
@@ -32,6 +34,7 @@ var orbs: _Orbs
 var plaque: _EnemyPlaque
 var intent_view: _Intent
 var rack: _Rack
+var rack_plate: TextureRect
 var hand_count_view: Control
 var hand_views: Array = []
 var end_btn: PixelButton
@@ -135,7 +138,7 @@ func _build_scene() -> void:
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.z_index = 4
 	add_child(bottom)
-	var rack_plate := UIKit.put_tex(self, "ui/bb_rack_plate_3x.png", Vector2(0, 681), Vector2(478, 399))
+	rack_plate = UIKit.put_tex(self, "ui/bb_rack_plate_3x.png", Vector2(0, 681), Vector2(478, 399))
 	rack_plate.z_index = 5
 	var orb_plate := UIKit.put_tex(self, "ui/bb_orb_plate_3x.png", Vector2(1545, 681), Vector2(372, 399))
 	orb_plate.z_index = 5
@@ -264,12 +267,6 @@ func _layout_hand() -> void:
 		focus = hover_idx
 		shift = HAND_GAP
 	_base_rects.clear()
-	if OS.has_environment("ZYT_AUTOTEST"):
-		print("[HAND] n=%d step=%.0f spine=%s focus=%d hover=%d sel=%d" % [n, step, spine, focus, hover_idx, sel_idx])
-		var dbg := ""
-		for i in hand_views.size():
-			dbg += "(%d:%.0f,%.0f s%.2f z%d) " % [i, hand_views[i].position.x, hand_views[i].position.y, hand_views[i].scale.x, hand_views[i].z_index]
-		print("[HANDPOS] " + dbg)
 	for i in n:
 		var cv: CardView = hand_views[i]
 		var c := float(i) - float(n - 1) * 0.5
@@ -338,6 +335,36 @@ func _hand_index(cv) -> int:
 	return -1
 
 
+func _try_weapon_click(mp: Vector2) -> bool:
+	var n := G.weapon_items.size()
+	if n == 0 or rack == null:
+		return false
+	for i in n:
+		if rack.wep_rect(i, n).has_point(mp):
+			use_weapon(i)
+			return true
+	return false
+
+
+func _update_rack_hover() -> void:
+	if rack == null or _rack_hover_lock:
+		return
+	var mp := get_global_mouse_position()
+	var hr := -1
+	var hw := -1
+	var n := mini(G.relic_ids.size(), 6)
+	for i in n:
+		if rack.relic_rect(i, n).has_point(mp):
+			hr = i
+	for i in G.weapon_items.size():
+		if rack.wep_rect(i, G.weapon_items.size()).has_point(mp):
+			hw = i
+	if hr != rack.hover_relic or hw != rack.hover_wep:
+		rack.hover_relic = hr
+		rack.hover_wep = hw
+		rack.queue_redraw()
+
+
 func _on_card_clicked(cv) -> void:
 	if busy or logic.over:
 		return
@@ -391,6 +418,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		var mp: Vector2 = get_global_mouse_position()
+		if _try_weapon_click(mp):
+			return
 		if sel_idx >= 0 and mp.y < 720.0:
 			_play_index(sel_idx)
 		elif sel_idx >= 0 and mp.y >= 720.0 and mp.y < 760.0:
@@ -432,10 +461,15 @@ func _play_index(idx: int) -> void:
 
 
 func test_fill_hand(n: int) -> void:
-	## 自动跑测用：把手牌调整为 n 张
+	## 自动跑测用：把手牌调整为 n 张（牌不够时补造）
 	var guard := 0
 	while logic.hand.size() < n and guard < 60:
 		guard += 1
+		if logic.draw_pile.is_empty() and logic.discard_pile.is_empty():
+			if G.deck.is_empty():
+				break
+			var cid: String = str(G.deck[guard % G.deck.size()]["id"])
+			logic.draw_pile.append({"id": cid, "up": false, "cost": int(G.card_def(cid)["cost"])})
 		logic._draw_one([])
 	if logic.hand.size() > n:
 		logic.hand.resize(n)
@@ -449,6 +483,46 @@ func test_draw_overflow() -> void:
 	logic._draw_one(ev)
 	print("[OVERFLOW] hand=%d warned=%s ev=%s" % [logic.hand.size(), str(logic._warned_full), str(ev)])
 	_play_events(ev, true)
+
+
+## 发动武器（消耗 1 次）
+func use_weapon(idx: int) -> void:
+	if busy or logic.over:
+		return
+	var n := G.weapon_items.size()
+	if idx < 0 or idx >= n:
+		return
+	if not logic.can_use_weapon(idx):
+		var rc: Rect2 = rack.wep_rect(idx, n)
+		_float_text("已 用 尽", rc.get_center() + Vector2(0, -30), UIKit.C["bad"], 24)
+		_shake(rack, 3.0)
+		return
+	sel_idx = -1
+	drag_idx = -1
+	_layout_hand()
+	busy = true
+	var rc2: Rect2 = rack.wep_rect(idx, n)
+	var ev: Array = logic.use_weapon(idx)
+	rack.queue_redraw()
+	await _play_events(ev, false, rc2.get_center() + Vector2(0, -40))
+	_sync_state()
+	refresh_all()
+	rack.queue_redraw()
+	busy = false
+	if logic.over:
+		_on_battle_end()
+
+
+## 自动跑测用：直接发动第 idx 把武器
+func test_use_weapon(idx: int) -> void:
+	await use_weapon(idx)
+
+
+func test_rack_hover(wep: int, relic: int = -1) -> void:
+	_rack_hover_lock = wep >= 0 or relic >= 0
+	rack.hover_wep = wep
+	rack.hover_relic = relic
+	rack.queue_redraw()
 
 
 func _on_end_turn() -> void:
@@ -539,6 +613,10 @@ func _play_events(ev: Array, instant: bool = false, cast_pos: Vector2 = Vector2.
 			"hand_full":
 				_float_text("手牌已满", Vector2(1010, 706), Color("f0c890"), 30)
 				await _wait(0.2)
+			"weapon_use":
+				_float_text(str(e["name"]), Vector2(300, 700), Color("ffd9a0"), 30)
+				rack.queue_redraw()
+				await _wait(0.28)
 			"new_turn":
 				await _wait(0.15)
 			"energy", "stamina", "draw", "status_decay", "info":
@@ -580,15 +658,39 @@ func _fx_hit(e: Dictionary) -> void:
 
 
 func _float_text(t: String, pos: Vector2, color: Color, fsize: int = 32) -> void:
+	var f := _Float.new()
 	var l := UIKit.mk_label(t, fsize, color, true)
-	l.z_index = 60
-	l.position = pos - UIKit.text_size(t, fsize) * 0.5
-	fx_root.add_child(l)
-	var tw := l.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(l, "position:y", l.position.y - 54.0, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tw.tween_property(l, "modulate:a", 0.0, 0.7).set_delay(0.3)
-	tw.chain().tween_callback(l.queue_free)
+	f.add_child(l)
+	var sz := UIKit.text_size(t, fsize)
+	f.size = sz
+	f.position = pos - sz * 0.5
+	f.z_index = 60
+	fx_root.add_child(f)
+	_floats.append({"n": f, "t": 0.0, "y": f.position.y})
+
+
+## 飘字由战斗界面统一驱动（上浮 + 淡出 + 回收）
+func _tick_floats(delta: float) -> void:
+	if _floats.is_empty():
+		return
+	var keep: Array = []
+	for it in _floats:
+		var n = it["n"]
+		if not is_instance_valid(n):
+			continue
+		var tt: float = float(it["t"]) + delta
+		it["t"] = tt
+		var k: float = clampf(tt / 0.7, 0.0, 1.0)
+		n.position.y = float(it["y"]) - 54.0 * (1.0 - pow(1.0 - k, 2.0))
+		var a := 1.0
+		if tt > 0.35:
+			a = clampf(1.0 - (tt - 0.35) / 0.55, 0.0, 1.0)
+		n.modulate.a = a
+		if tt >= 1.0:
+			n.queue_free()
+		else:
+			keep.append(it)
+	_floats = keep
 
 
 func _flash_target(target: String, c: Color) -> void:
@@ -654,6 +756,8 @@ func refresh_all() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_update_hover()
+	_update_rack_hover()
+	_tick_floats(delta)
 	if intent_view:
 		intent_view.queue_redraw()
 	if hand_count_view:
@@ -678,6 +782,12 @@ class _HandCount extends Control:
 		var x: float = 1530.0 - w
 		var col: Color = Color("d59a55") if full else Color("8c7047")
 		UIKit.draw_text(self, cnt, Vector2(x, 1068), 18, col)
+
+
+class _Float extends Control:
+	## 飘字容器（动画由战斗界面 _tick_floats 驱动）
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 class _Hint extends Control:
@@ -786,42 +896,188 @@ class _Orbs extends Control:
 		UIKit.draw_text_c(self, "%d/%d" % [lg.stamina, lg.stamina_max], oc + Vector2(0, 14), 26, Color("fff0d0"))
 
 
+## 左下双层陈列架：后排法宝（微弧略高） + 前排武器（略低偏左，压住后排）
 class _Rack extends Control:
+	const RELIC_W := 76.0
+	const RELIC_H := 102.0
+	const RELIC_STEP := 64.0
+	const RELIC_X := 52.0
+	const RELIC_Y := 796.0
+	const WEP_W := 104.0
+	const WEP_H := 130.0
+	const WEP_STEP := 134.0
+	const WEP_X := 46.0
+	const WEP_Y := 902.0
+
 	var scr
+	var hover_relic := -1
+	var hover_wep := -1
+	var pressed_wep := -1
+
+	func relic_rect(i: int, n: int) -> Rect2:
+		var c := float(i) - float(n - 1) * 0.5
+		var x := RELIC_X + float(i) * RELIC_STEP
+		var y := RELIC_Y + absf(c) * 2.4
+		return Rect2(x, y, RELIC_W, RELIC_H)
+
+	func wep_rect(i: int, n: int) -> Rect2:
+		var c := float(i) - float(n - 1) * 0.5
+		var x := WEP_X + float(i) * WEP_STEP
+		var y := WEP_Y + absf(c) * 2.0
+		return Rect2(x, y, WEP_W, WEP_H)
+
+	func relic_tag(r: Dictionary) -> String:
+		var v := int(r.get("value", 0))
+		match str(r.get("hook", "")):
+			"attack_flat": return "攻 +%d" % v
+			"start_block": return "盾 +%d" % v
+			"energy": return "灵 +%d" % v
+			"post_battle_heal": return "疗 +%d" % v
+			"attack_burn": return "灼 +%d" % v
+			"max_hp": return "血 +%d" % v
+		return "+%d" % v
+
+	func wep_tag(wd: Dictionary) -> String:
+		var dmg := int(wd.get("damage", 0))
+		var hits := int(wd.get("hits", 0))
+		if dmg <= 0:
+			for e in wd.get("effects", []):
+				if str(e["kind"]) == "block":
+					return "盾 %d" % int(e["value"])
+				if str(e["kind"]) == "draw":
+					return "抽 %d" % int(e["value"])
+			return "辅助"
+		return ("伤 %d×%d" % [dmg, hits]) if hits > 1 else ("伤 %d" % dmg)
+
+	func _plank(x: float, y: float, w: float) -> void:
+		draw_rect(Rect2(x, y, w, 9), Color("0b0806"))
+		draw_rect(Rect2(x, y + 2, w, 7), Color("2a1d15"))
+		draw_rect(Rect2(x, y, w, 2), UIKit.C["copper_hi"])
+		draw_rect(Rect2(x, y, w, 9), UIKit.C["copper_lo"], false, 1.0)
+
 	func _draw() -> void:
 		var ids: Array = G.relic_ids
-		var max_show: int = 5
-		var start_x := 72.0
-		var y := 846.0
-		var w := 70.0
-		var h := 100.0
-		var gap := 6.0
-		if ids.is_empty():
-			# 空态：五个空槽位 + 提示
-			for i in 5:
-				var sx := start_x + i * (w + gap)
-				var slot := Rect2(sx, y, w, h)
-				draw_rect(slot, Color(0.09, 0.065, 0.06, 0.55))
-				draw_rect(slot, Color(0.42, 0.28, 0.18, 0.45), false, 2.0)
-				draw_rect(Rect2(sx + 32, y + 40, 6, 20), Color(0.45, 0.32, 0.22, 0.35))
-				draw_rect(Rect2(sx + 25, y + 47, 20, 6), Color(0.45, 0.32, 0.22, 0.35))
-			UIKit.draw_text_c(self, "— 尚 无 法 宝 —", Vector2(264, 896), 24, Color(0.86, 0.74, 0.56, 0.9))
-			UIKit.draw_text_c(self, "登塔途中 自有奇遇", Vector2(264, 930), 18, Color(0.66, 0.56, 0.46, 0.8))
+		var n := mini(ids.size(), 6)
+		var wis: Array = G.weapon_items
+		var empty := (n == 0 and wis.is_empty())
+		if scr != null and scr.rack_plate != null:
+			scr.rack_plate.visible = not empty
+		if empty:
+			# ---- 小体量空态：架体 + 空槽 + 一句话 ----
+			var box := Rect2(56, 852, 268, 128)
+			draw_rect(box, Color(0.06, 0.045, 0.04, 0.62))
+			_dash_rect(box, Color(0.42, 0.28, 0.18, 0.62))
+			for i in 3:
+				var sx := box.position.x + 22 + float(i) * 42.0
+				var sl := Rect2(sx, box.position.y + 14, 30, 56)
+				draw_rect(sl, Color(0.05, 0.035, 0.03, 0.55))
+				_dash_rect(sl, Color(0.36, 0.24, 0.16, 0.5))
+			draw_rect(Rect2(box.position.x + 8, box.position.y + 78, box.size.x - 16, 2), UIKit.C["copper_lo"])
+			UIKit.draw_text_c(self, "法宝 · 兵器", Vector2(box.position.x + box.size.x * 0.5, box.position.y + 88), 16, Color("a4794a"))
+			UIKit.draw_text_c(self, "途中自得", Vector2(box.position.x + box.size.x * 0.5, box.position.y + 108), 15, Color("7a6042"))
 			return
-		for i in mini(ids.size(), max_show):
+		# ---- 架体：两层托板（先画，卡压其上）----
+		var rn := maxi(n, 3)
+		_plank(RELIC_X - 8, RELIC_Y + RELIC_H - 6, RELIC_W + RELIC_STEP * float(rn - 1) + 16)
+		var wn := maxi(wis.size(), 1)
+		_plank(WEP_X - 8, WEP_Y + WEP_H - 6, WEP_W + WEP_STEP * float(wn - 1) + 16)
+		# ---- 后排：法宝 ----
+		for i in n:
 			var r: Dictionary = G.relics[ids[i]]
-			var x := start_x + i * (w + gap)
-			var outer := Rect2(x, y, w, h)
-			draw_rect(outer.grow(3), UIKit.C["ink3"])
+			var rc := relic_rect(i, n)
+			var hot := (hover_relic == i)
+			var outer := rc.grow(2) if hot else rc
+			draw_rect(outer.grow(2), Color("0b0806"))
 			draw_rect(outer, UIKit.C["copper_lo"])
-			draw_rect(Rect2(x, y, w, 3), UIKit.C["copper_hi"])
+			draw_rect(Rect2(outer.position.x, outer.position.y, outer.size.x, 3), UIKit.C["copper_hi"])
 			draw_rect(outer.grow(-4), Color("1b1310"))
 			draw_rect(outer.grow(-7), Color("241a15"))
-			draw_texture_rect(UIKit.icon(r["icon"]), Rect2(x + 11, y + 10, 48, 48), false)
-			var nm: String = r.get("short", r["name"])
-			UIKit.draw_text_c(self, nm, Vector2(x + w * 0.5, y + 80), 16, UIKit.C["text"])
-		if ids.size() > max_show:
-			UIKit.draw_text_c(self, "+%d" % (ids.size() - max_show), Vector2(start_x + max_show * (w + gap) + 20, y + 50), 22, UIKit.C["gold"])
+			draw_texture_rect(UIKit.icon(r["icon"]), Rect2(rc.position.x + 18, rc.position.y + 4, 40, 40), false)
+			var nm: String = str(r.get("short", r["name"]))
+			UIKit.draw_text_c(self, nm, Vector2(rc.position.x + RELIC_W * 0.5, rc.position.y + 50), 15, UIKit.C["text"] if not hot else UIKit.C["gold"])
+			UIKit.draw_text_c(self, relic_tag(r), Vector2(rc.position.x + RELIC_W * 0.5, rc.position.y + 68), 14, Color("c8934e"))
+		if ids.size() > 6:
+			UIKit.draw_text_c(self, "+%d" % (ids.size() - 6), Vector2(RELIC_X + 6 * RELIC_STEP + 14, RELIC_Y + 50), 18, UIKit.C["gold"])
+		if ids.is_empty():
+			# 小体量空态：虚线空槽 + 一句话
+			for i in 3:
+				var sx := RELIC_X + i * 26.0
+				var slot := Rect2(sx, RELIC_Y + 6, 22, 96)
+				draw_rect(slot, Color(0.07, 0.05, 0.045, 0.5))
+				_dash_rect(slot, Color(0.42, 0.28, 0.18, 0.5))
+			UIKit.draw_text(self, "法宝 · 途中自得", Vector2(RELIC_X + 96, RELIC_Y + 40), 15, Color("8c7046"))
+			UIKit.draw_text(self, "空", Vector2(RELIC_X + 96, RELIC_Y + 64), 15, Color("6b5638"))
+
+		# ---- 前排：武器 ----
+		if wis.is_empty():
+			var slot2 := Rect2(WEP_X, WEP_Y, WEP_W, WEP_H)
+			draw_rect(slot2, Color(0.07, 0.05, 0.045, 0.55))
+			_dash_rect(slot2, Color(0.42, 0.28, 0.18, 0.55))
+			UIKit.draw_text_c(self, "武 器", Vector2(WEP_X + WEP_W * 0.5, WEP_Y + 56), 16, Color("8c7046"))
+			UIKit.draw_text_c(self, "空 位", Vector2(WEP_X + WEP_W * 0.5, WEP_Y + 84), 14, Color("6b5638"))
+		for i in wis.size():
+			var item: Dictionary = wis[i]
+			var wd: Dictionary = G.weapon_def(str(item["id"]))
+			if wd.is_empty():
+				continue
+			var rc2 := wep_rect(i, wis.size())
+			var hot2 := (hover_wep == i)
+			var uses := int(item["uses"])
+			var ecol: Color = G.ELEMENT_COLORS.get(str(wd.get("element", "none")), UIKit.C["text"])
+			# 底板
+			draw_rect(rc2.grow(3), Color("0b0806"))
+			draw_rect(rc2, UIKit.C["copper_lo"] if uses > 0 else Color("3a2a1f"))
+			draw_rect(Rect2(rc2.position.x, rc2.position.y, WEP_W, 3), ecol.darkened(0.2) if uses > 0 else Color("4a382a"))
+			draw_rect(rc2.grow(-4), Color("1b1310"))
+			draw_rect(rc2.grow(-7), Color("221812"))
+			# 图窗
+			var iw := Rect2(rc2.position.x + 26, rc2.position.y + 6, 52, 52)
+			draw_rect(iw.grow(2), Color("0a0706"))
+			draw_rect(iw, Color("120d0a"))
+			draw_texture_rect(UIKit.icon(wd["icon"]), iw.grow(-6), false)
+			# 名称
+			UIKit.draw_text_c(self, str(wd["name"]), Vector2(rc2.position.x + WEP_W * 0.5, rc2.position.y + 74), 17, UIKit.C["text"] if uses > 0 else Color("8d7b66"))
+			# 一行数值
+			UIKit.draw_text_c(self, wep_tag(wd), Vector2(rc2.position.x + WEP_W * 0.5, rc2.position.y + 98), 15, ecol.lightened(0.15) if uses > 0 else Color("7a6a58"))
+			# 次数角标
+			var badge := Rect2(rc2.position.x + WEP_W - 30, rc2.position.y + 4, 24, 20)
+			draw_rect(badge, Color("0a0706"))
+			draw_rect(badge, ecol.darkened(0.3) if uses > 0 else Color("4a382a"), false, 2.0)
+			UIKit.draw_text_c(self, str(uses), badge.position + badge.size * 0.5, 16, ecol.lightened(0.3) if uses > 0 else Color("7a6a58"))
+			# 可用时的微光
+			if uses > 0 and hot2:
+				draw_rect(rc2.grow(1), UIKit.C["gold"], false, 2.0)
+			if uses <= 0:
+				draw_rect(rc2.grow(-4), Color(0, 0, 0, 0.45))
+
+		# ---- 悬停说明 ----
+		var tip := ""
+		if hover_wep >= 0 and hover_wep < wis.size():
+			var wd2: Dictionary = G.weapon_def(str(wis[hover_wep]["id"]))
+			tip = "%s · %s ｜ %s ｜ 余 %d 次" % [str(wd2["name"]), G.ELEMENT_NAMES.get(str(wd2.get("element", "none")), "无"), str(wd2["desc"]), int(wis[hover_wep]["uses"])]
+		elif hover_relic >= 0 and hover_relic < n:
+			var r2: Dictionary = G.relics[ids[hover_relic]]
+			tip = "%s ｜ %s" % [str(r2["name"]), str(r2["desc"])]
+		if tip != "":
+			var tw2: float = UIKit.text_size(tip, 16).x
+			var box := Rect2(44, 742, tw2 + 32, 40)
+			draw_rect(box.grow(2), Color("0b0806"))
+			draw_rect(box, Color(0.09, 0.065, 0.055, 0.96))
+			draw_rect(box, UIKit.C["copper_lo"], false, 2.0)
+			UIKit.draw_text(self, tip, Vector2(box.position.x + 16, box.position.y + 22), 16, Color("e8d2a8"))
+
+	func _dash_rect(r: Rect2, c: Color) -> void:
+		var dash := 6.0
+		var x := r.position.x
+		while x < r.position.x + r.size.x:
+			draw_rect(Rect2(x, r.position.y, mini(dash, r.position.x + r.size.x - x), 2), c)
+			draw_rect(Rect2(x, r.position.y + r.size.y - 2, mini(dash, r.position.x + r.size.x - x), 2), c)
+			x += dash * 2
+		var y := r.position.y
+		while y < r.position.y + r.size.y:
+			draw_rect(Rect2(r.position.x, y, 2, mini(dash, r.position.y + r.size.y - y)), c)
+			draw_rect(Rect2(r.position.x + r.size.x - 2, y, 2, mini(dash, r.position.y + r.size.y - y)), c)
+			y += dash * 2
 
 
 class _EnemyPlaque extends Control:
