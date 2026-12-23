@@ -49,10 +49,10 @@ func _ready() -> void:
 
 	# 选项
 	var opts: Array = ev["options"]
-	var row_h := 96.0
-	var gap := 16.0
+	var row_h := 110.0
+	var gap := 22.0
 	var total_h: float = opts.size() * row_h + maxf(0.0, opts.size() - 1) * gap
-	var oy: float = 198.0
+	var oy: float = 200.0
 	for i in opts.size():
 		var row := _OptionRow.new()
 		row.opt = opts[i]

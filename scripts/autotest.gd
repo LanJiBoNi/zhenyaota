@@ -39,6 +39,15 @@ func _run() -> void:
 	await _hover_pos(Vector2(418, 930))
 	await _wait(0.3)
 	await G.main.shot("02b_map_hover.png")
+	# 键盘光标：方向键选节点
+	G.main.current._kbd = true
+	G.main.current._kbd_idx = 0
+	if G.main.current._nodes.size() > 0:
+		G.main.current._hover = G.main.current._key(G.main.current._nodes[0])
+		G.main.current.queue_redraw()
+	await _wait(0.3)
+	await G.main.shot("02c_map_keyboard.png")
+	G.main.current._kbd = false
 	await _hover_pos(Vector2(1880, 20))
 
 	# ---------- 第 1 层：战斗 ----------
@@ -77,6 +86,14 @@ func _run() -> void:
 	await _wait(0.4)
 	await G.main.shot("03e_battle_hand10_hover.png")
 	G.main.current.test_hover(-1)
+	# 键盘焦点环（Tab 可达）
+	for c in G.main.current.get_children():
+		if c is PixelButton:
+			c.grab_focus()
+			await _wait(0.3)
+			await G.main.shot("03j_battle_focus.png")
+			c.release_focus()
+			break
 	# 还原跑测注入的满配，避免污染后续商店/洞府/奇遇截图
 	G.relic_ids = bak_relics
 	G.weapon_items = bak_weapons
@@ -164,6 +181,10 @@ func _run() -> void:
 
 	# ---------- 第 8 层：塔主 ----------
 	_test_boost_hp(190)
+	# 结算面板要能看到兵器（带剩余次数）
+	if G.weapon_items.is_empty():
+		G.add_weapon("fei_jian_box")
+		G.add_weapon("qu_yao_ling")
 	await _map_pick(["boss"])
 	await _wait(0.5)
 	await G.main.shot("09_boss.png")

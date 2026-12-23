@@ -55,8 +55,8 @@ func _ready() -> void:
 	if won and G.last_unlock != "":
 		var uc: Dictionary = G.char_def(G.last_unlock)
 		var unl := UIKit.mk_label("新角色「%s」已解锁 · 可回标题择人" % uc["name"], 22, Color("ffe0a0"))
-		unl.position = Vector2(60, 622)
-		unl.size = Vector2(880, 30)
+		unl.position = Vector2(60, 612)
+		unl.size = Vector2(880, 26)
 		unl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_panel.add_child(unl)
 
@@ -64,7 +64,7 @@ func _ready() -> void:
 	var stats := _Stats.new()
 	stats.won = won
 	stats.position = Vector2(90, 218)
-	stats.size = Vector2(820, 290 if G.relic_ids.size() > 5 else 256)
+	stats.size = Vector2(820, 300)
 	_panel.add_child(stats)
 
 	var again := UIKit.make_button("再入妖塔", Vector2(340, 84), 32, "gold")
@@ -153,7 +153,20 @@ class _Stats extends Control:
 		UIKit.draw_text_c(self, "%d / %d" % [G.hp, G.max_hp], hp_r.get_center() + Vector2(0, -1), 20, Color("fff0d8"))
 		draw_texture_rect(UIKit.icon("ic_artifact"), Rect2(44, 90, 42, 42), false)
 		UIKit.draw_text(self, "灵石 %d" % G.gold, Vector2(98, 122), 30, UIKit.C["gold"])
-		UIKit.draw_text(self, "牌组 %d 张" % G.deck.size(), Vector2(44, 190), 26, UIKit.C["text"])
+		UIKit.draw_text(self, "牌组 %d 张" % G.deck.size(), Vector2(44, 186), 24, UIKit.C["text"])
+		# —— 左列下半：兵器（带剩余次数）——
+		UIKit.draw_text(self, "兵器", Vector2(44, 226), 22, accent)
+		if G.weapon_items.is_empty():
+			UIKit.draw_text(self, "空手而行", Vector2(120, 226), 22, UIKit.C["text_dim"])
+		else:
+			var wx := 44.0
+			for wv in G.weapon_items:
+				var wd: Dictionary = G.weapon_def(str(wv["id"]))
+				draw_rect(Rect2(wx - 4, 236, 96, 48), Color(0.10, 0.075, 0.06, 0.9))
+				draw_texture_rect(UIKit.icon(str(wd["icon"])), Rect2(wx, 240, 40, 40), false)
+				UIKit.draw_text(self, str(wd["name"]), Vector2(wx + 44, 260), 20, UIKit.C["text"])
+				UIKit.draw_text(self, "%d 次" % int(wv.get("uses", 0)), Vector2(wx + 44, 282), 18, Color("9c8a6a"))
+				wx += 130.0
 		# 中线
 		draw_rect(Rect2(410, 26, 2, size.y - 52), Color(accent.r, accent.g, accent.b, 0.35))
 		# —— 右列：法宝陈列 ——
@@ -161,16 +174,20 @@ class _Stats extends Control:
 		if G.relic_ids.is_empty():
 			UIKit.draw_text(self, "两袖清风，未携法宝", Vector2(440, 106), 24, UIKit.C["text_dim"])
 		else:
-			var cols := 5
+			var cols := 4
 			var cell_w: float = (size.x - 440.0 - 30.0) / cols
-			for k in mini(G.relic_ids.size(), 10):
+			for k in mini(G.relic_ids.size(), 8):
 				var r: Dictionary = G.relics[G.relic_ids[k]]
 				var cx: float = 440.0 + (k % cols) * cell_w + cell_w * 0.5
-				var cy: float = 92.0 + int(k / cols) * 98.0
+				var cy: float = 88.0 + int(k / cols) * 100.0
 				draw_texture_rect(UIKit.icon(r["icon"]), Rect2(cx - 24, cy, 48, 48), false)
-				UIKit.draw_text_c(self, r.get("short", r["name"]), Vector2(cx, cy + 72), 22, UIKit.C["text_dim"])
-			if G.relic_ids.size() > 10:
-				UIKit.draw_text(self, "…等 %d 件" % G.relic_ids.size(), Vector2(440, size.y - 20), 20, UIKit.C["text_dim"])
+				var nm2: String = str(r.get("short", r["name"]))
+				var fs2 := 21
+				while fs2 > 13 and UIKit.text_size(nm2, fs2).x > cell_w - 6.0:
+					fs2 -= 1
+				UIKit.draw_text_c(self, nm2, Vector2(cx, cy + 72), fs2, UIKit.C["text_dim"])
+			if G.relic_ids.size() > 8:
+				UIKit.draw_text(self, "…等 %d 件" % G.relic_ids.size(), Vector2(440, size.y - 14), 20, UIKit.C["text_dim"])
 
 
 func test_again() -> void:

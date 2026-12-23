@@ -9,12 +9,14 @@ var _down := false
 
 func _ready() -> void:
 	flat = true
-	focus_mode = Control.FOCUS_NONE
+	focus_mode = Control.FOCUS_ALL   # 键盘/手柄可聚焦（Tab 循环，Enter 确认）
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	for n in ["normal", "hover", "pressed", "focus", "disabled"]:
 		add_theme_stylebox_override(n, StyleBoxEmpty.new())
 	mouse_entered.connect(queue_redraw)
 	mouse_exited.connect(queue_redraw)
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
 	button_down.connect(func(): _down = true; queue_redraw())
 	button_up.connect(func(): _down = false; queue_redraw())
 
@@ -88,3 +90,10 @@ func _draw() -> void:
 	if style == "dark" or style == "ghost":
 		draw_string(UIKit.font, base + Vector2(2, 2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.8))
 	draw_string(UIKit.font, base, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, txt)
+	# 键盘焦点环（Tab / 手柄光标）
+	if has_focus():
+		var fc := Color("ffe4a0")
+		draw_rect(Rect2(-6, -6, w + 12, h + 4), Color(fc.r, fc.g, fc.b, 0.16))
+		draw_rect(Rect2(-3, -3, w + 6, h - 2), fc, false, 2.0)
+		draw_rect(Rect2(-3, -3, 10, 3), Color("fff6d8"))
+		draw_rect(Rect2(w - 7, -3, 10, 3), Color("fff6d8"))

@@ -25,6 +25,17 @@ func _ready() -> void:
 	var hero := UIKit.put_tex(self, G.hero_sprite, Vector2(-36, 46), Vector2(768, 1152))
 	hero.z_index = -8
 	hero.modulate = Color(0.96, 0.95, 0.96, 1.0)
+	# 立绘右侧被贴图边界硬切 -> 只做很轻的右下角收边（避免出现暗色竖带）
+	var se := SoftEdge.new()
+	se.edge_color = Color(0.022, 0.019, 0.026)
+	se.position = Vector2(0, 46)
+	se.size = Vector2(736, 1034)
+	se.right_x = -1.0
+	se.right_end = -1.0
+	se.bottom_y = 950.0
+	se.bottom_end = 1034.0
+	se.z_index = -7
+	add_child(se)
 	# 奖励结算
 	gold_gain = G.rng.randi_range(12, 20) + G.floor_no * 2
 	G.gold += gold_gain

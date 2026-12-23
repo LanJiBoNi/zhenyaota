@@ -159,6 +159,10 @@ func _draw() -> void:
 	draw_rect(art_rect, ecol.darkened(0.35), false, 2.0)
 	if not playable:
 		draw_rect(art_rect, Color(0.05, 0.04, 0.06, 0.55))
+	# 名称条重绘一次（不透明底），确保不被卡面杂色压住
+	draw_rect(header, Color("1b1210"))
+	draw_rect(Rect2(header.position.x, header.end.y - 2, header.size.x, 2), edge.darkened(0.2))
+	UIKit.draw_text_c(self, title, Vector2(W * 0.5, header.position.y + 15), tfs, tcol)
 
 	# 元素小徽标（卡面右上）
 	var eb := Rect2(art_rect.end.x - 30, art_rect.position.y + 4, 26, 26)

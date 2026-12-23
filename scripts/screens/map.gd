@@ -3,12 +3,14 @@ extends Control
 
 const FLOOR_Y := [930.0, 824.0, 718.0, 612.0, 506.0, 400.0, 294.0, 188.0]
 const FLOOR_X := [480.0, 760.0, 1060.0, 1400.0, 1080.0, 820.0, 540.0, 960.0]
-const NODE_GAP := 124.0
+const NODE_GAP := 152.0
 const NODE_R := 44.0
 
 var params: Dictionary = {}
 var _t := 0.0
 var _hover := ""
+var _kbd := false
+var _kbd_idx := 0
 var _nodes: Array = []   # [{kind, floor, pos:Vector2, state}]
 var _top_ui: _MapTop
 var deck_popup: DeckPopup = null
@@ -70,33 +72,57 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# 路径虚线
+	# 路径虚线：只画在节点圆之间的空隙里，避免穿过节点名
 	for f in range(0, 7):
 		var a := Vector2(FLOOR_X[f], FLOOR_Y[f])
 		var b := Vector2(FLOOR_X[f + 1], FLOOR_Y[f + 1])
-		draw_dashed_line(a, b, Color(0.72, 0.45, 0.25, 0.5), 4.0, 14.0)
+		var dv := (b - a).normalized()
+		var pad := NODE_R + 26.0
+		draw_dashed_line(a + dv * pad, b - dv * pad, Color(0.72, 0.45, 0.25, 0.5), 4.0, 14.0)
 	# 当前层氛围带（横向柔和金带）
 	var cy: float = FLOOR_Y[G.floor_no - 1] if G.floor_no >= 1 and G.floor_no <= 8 else 930.0
 	var band_pulse := 0.5 + 0.5 * sin(_t * 1.6)
 	for i in 6:
 		var bh: float = 128.0 - i * 12.0
 		draw_rect(Rect2(0, cy - bh * 0.5, 1560, bh), Color(0.95, 0.74, 0.42, 0.012 + band_pulse * 0.008))
-	# 层号竖标：铜柱 + 铜钉 + 层名
+	# 层标：铜柱 + 铜牌（层号 + 层名），当前层高亮
 	for f in range(1, 9):
 		var passed: bool = f < G.floor_no
 		var cur: bool = f == G.floor_no
 		var fy: float = FLOOR_Y[f - 1]
-		# 竖柱
-		draw_rect(Rect2(44, fy - 26, 6, 52), Color(0.12, 0.08, 0.06, 0.9))
-		draw_rect(Rect2(45, fy - 24, 2, 48), Color("c98a4a") if cur else Color(0.5, 0.34, 0.22, 0.7))
-		draw_rect(Rect2(40, fy - 3, 14, 6), Color("ffd98a") if cur else Color(0.46, 0.32, 0.2, 0.8))
-		var c: Color = Color("ffe2a0") if cur else (Color(0.74, 0.70, 0.62, 0.85) if not passed else Color(0.56, 0.5, 0.42, 0.8))
-		UIKit.draw_text(self, "第%d层" % f, Vector2(62, fy + 8), 26, c)
-		UIKit.draw_text(self, G.floor_def(f)["name"], Vector2(156, fy + 8), 22, c.darkened(0.08))
+		var fname: String = str(G.floor_def(f)["name"])
+		var num_txt := "%02d" % f
+		var nw_num: float = UIKit.text_size(num_txt, 30).x
+		var nw_name: float = UIKit.text_size(fname, 22).x
+		var plate_w: float = 22.0 + nw_num + 14.0 + nw_name + 20.0
+		if plate_w < 176.0:
+			plate_w = 176.0
+		var plate := Rect2(40, fy - 25, plate_w, 50)
+		# 铜柱（贴最左，串起八层）
+		draw_rect(Rect2(22, fy - 25, 8, 50), Color(0.10, 0.07, 0.05, 0.95))
+		draw_rect(Rect2(23, fy - 25, 3, 50), Color("c98a4a") if cur else Color(0.44, 0.30, 0.20, 0.85))
+		# 牌底
 		if cur:
-			# 当前层：层名右侧小菱形指示
-			var fx: float = 156.0 + UIKit.text_size(G.floor_def(f)["name"], 22).x + 14.0
-			draw_rect(Rect2(fx, fy - 5, 10, 10), Color("ffd98a"))
+			draw_rect(plate.grow(3), Color(0.95, 0.72, 0.36, 0.16))
+			draw_rect(plate, Color("2e1e14"))
+			draw_rect(plate, Color("e0a050"), false, 2.0)
+			draw_rect(Rect2(plate.position, Vector2(plate.size.x, 3)), Color("ffd98a"))
+		else:
+			draw_rect(plate, Color(0.09, 0.065, 0.055, 0.82 if passed else 0.62))
+			draw_rect(plate, Color(0.46, 0.32, 0.20, 0.75), false, 1.0)
+		# 铜钉
+		draw_rect(Rect2(plate.position.x + 5, plate.position.y + 5, 4, 4), Color("ffd98a") if cur else Color(0.50, 0.35, 0.22, 0.8))
+		draw_rect(Rect2(plate.end.x - 9, plate.position.y + 5, 4, 4), Color("ffd98a") if cur else Color(0.50, 0.35, 0.22, 0.8))
+		var c: Color = Color("ffe2a0") if cur else (Color(0.74, 0.70, 0.62, 0.9) if not passed else Color(0.54, 0.48, 0.40, 0.82))
+		var ny: float = plate.position.y + 33.0
+		UIKit.draw_text(self, num_txt, Vector2(plate.position.x + 20.0, ny), 30, Color("ffd98a") if cur else c.darkened(0.1))
+		draw_rect(Rect2(plate.position.x + 24.0 + nw_num, plate.position.y + 12, 2, 26), Color(0.55, 0.38, 0.24, 0.7))
+		UIKit.draw_text(self, fname, Vector2(plate.position.x + 38.0 + nw_num, ny - 2.0), 22, c)
+		if cur:
+			# 当前层：牌右侧菱形指示 + 呼吸光
+			var pulse2 := 0.5 + 0.5 * sin(_t * 3.0)
+			var fx: float = plate.end.x + 10.0
+			draw_rect(Rect2(fx, fy - 5, 10, 10), Color(0.95, 0.85, 0.55, 0.65 + pulse2 * 0.35))
 			draw_rect(Rect2(fx + 3, fy - 2, 4, 4), Color("3a2416"))
 	# 节点
 	for nd in _nodes:
@@ -106,7 +132,7 @@ func _draw() -> void:
 	if G.floor_no >= 8:
 		UIKit.draw_text_c(self, "塔主殿就在眼前，击败塔主便可得道", Vector2(960, 1046), 26, UIKit.C["text"])
 	else:
-		UIKit.draw_text_c(self, "第 %d 层 · %s　　择一处前往" % [G.floor_no, fd["name"]], Vector2(960, 1046), 26, UIKit.C["gold"])
+		UIKit.draw_text_c(self, "第 %d 层 · %s　　择一处前往（方向键选 · Enter 进入）" % [G.floor_no, fd["name"]], Vector2(960, 1046), 26, UIKit.C["gold"])
 
 
 func _draw_node(nd: Dictionary) -> void:
@@ -137,6 +163,13 @@ func _draw_node(nd: Dictionary) -> void:
 		draw_arc(p, radius + 4.0, 0, TAU, 44, Color(0.98, 0.84, 0.54, 0.55 + pulse * 0.3), 3.0)
 	elif hovered:
 		draw_circle(p, radius + 8.0, Color(0.95, 0.75, 0.45, 0.16))
+	if hovered and _kbd:
+		# 键盘光标：外圈亮环 + 四角刻线
+		draw_arc(p, radius + 12.0, 0, TAU, 52, Color(1.0, 0.90, 0.62, 0.95), 3.0)
+		for i in 4:
+			var ang: float = PI * 0.5 * float(i) + PI * 0.25
+			var dv := Vector2(cos(ang), sin(ang))
+			draw_line(p + dv * (radius + 16.0), p + dv * (radius + 24.0), Color(1.0, 0.92, 0.68, 0.9), 3.0)
 	# 底座
 	draw_circle(p + Vector2(0, 4), radius + 4.0, Color(0.02, 0.015, 0.02, 0.6))
 	draw_circle(p, radius, Color(0.085, 0.062, 0.055, alpha))
@@ -170,11 +203,12 @@ func _draw_node(nd: Dictionary) -> void:
 	var label_up: bool = nd.get("label_up", false)
 	var ly: float = p.y - radius - 14.0 if label_up else p.y + radius + 24.0
 	if true or label_up or state == "passed":
-		# 名称底衬（保证叠在背景/邻近节点上也清晰）
+		# 名称底衬（不透明，保证不被路径虚线穿过）
 		var lw: float = UIKit.text_size(nm, 24).x
-		var bg_r := Rect2(p.x - lw * 0.5 - 8.0, ly - 14.0, lw + 16.0, 28.0)
-		draw_rect(bg_r, Color(0.05, 0.035, 0.04, 0.66))
-		draw_rect(Rect2(bg_r.position.x, bg_r.end.y - 2.0, bg_r.size.x, 2.0), Color(0.6, 0.4, 0.24, 0.42))
+		var bg_r := Rect2(p.x - lw * 0.5 - 9.0, ly - 15.0, lw + 18.0, 30.0)
+		draw_rect(bg_r.grow(2), Color(0.02, 0.014, 0.018, 0.72))
+		draw_rect(bg_r, Color(0.055, 0.038, 0.045, 0.95))
+		draw_rect(Rect2(bg_r.position.x, bg_r.end.y - 2.0, bg_r.size.x, 2.0), Color(0.60, 0.40, 0.24, 0.55))
 	UIKit.draw_text_c(self, nm, Vector2(p.x, ly + 1.0), 24, ncol)
 	# 悬停说明：名称 + 描述
 	if hovered:
@@ -218,12 +252,34 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var nd := _node_at(event.position)
 		_hover = _key(nd) if not nd.is_empty() else ""
+		_kbd = false
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if (not nd.is_empty() and nd["state"] == "current") else Control.CURSOR_ARROW
 		queue_redraw()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		var nd2 := _pickable_at(event.position)
 		if not nd2.is_empty():
 			pick_node(nd2["kind"])
+	elif event is InputEventKey and event.pressed and not event.echo:
+		# 方向键在当前层节点间移动，Enter 进入
+		var cur: Array = []
+		for nd in _nodes:
+			if nd["state"] == "current":
+				cur.append(nd)
+		if cur.is_empty():
+			return
+		var k: int = event.keycode
+		if k in [KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN, KEY_A, KEY_D, KEY_W, KEY_S]:
+			var d := -1 if k in [KEY_LEFT, KEY_UP, KEY_A, KEY_W] else 1
+			_kbd_idx = wrapi(_kbd_idx + d, 0, cur.size())
+			_kbd = true
+			_hover = _key(cur[_kbd_idx])
+			queue_redraw()
+			get_viewport().set_input_as_handled()
+		elif k in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+			_kbd = true
+			_hover = _key(cur[clampi(_kbd_idx, 0, cur.size() - 1)])
+			pick_node(cur[clampi(_kbd_idx, 0, cur.size() - 1)]["kind"])
+			get_viewport().set_input_as_handled()
 
 
 func pick_node(kind: String) -> void:

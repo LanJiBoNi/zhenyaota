@@ -222,11 +222,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	# 深暗幕 + 暗角（几乎完全遮住背后的地图）
-	draw_rect(Rect2(0, 0, 1920, 1080), Color(0.022, 0.018, 0.026, 0.978))
-	for i in 6:
-		var a: float = 0.03 * (6 - i)
-		draw_rect(Rect2(-i * 30, -i * 30, 1920 + i * 60, 1080 + i * 60), Color(0.0, 0.0, 0.0, 0.0), false, 30.0)
+	# 深暗幕（不透明，彻底盖住背后的地图/战斗画面）
+	draw_rect(Rect2(0, 0, 1920, 1080), Color(0.038, 0.030, 0.040))
+	for i in 8:
+		var a: float = 0.055 * float(8 - i) / 8.0 * 8.0
+		draw_rect(Rect2(i * 34, i * 22, 1920 - i * 68, 1080 - i * 44), Color(0, 0, 0, a * 0.09), false, 34.0)
 	draw_rect(Rect2(0, 0, 1920, 6), Color("c98a4a"))
 	draw_rect(Rect2(0, 6, 1920, 2), Color("2a1c14"))
 	UIKit.draw_text_c(self, title_text, Vector2(960, 50), 50, UIKit.C["gold"])

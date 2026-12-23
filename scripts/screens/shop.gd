@@ -101,44 +101,47 @@ func _refresh() -> void:
 			tag.size = Vector2(CardView.W, 56)
 			tag.z_index = 5
 			_card_layer.add_child(tag)
-	# 法宝 + 删牌服务
+	# 法宝 / 兵器 / 服务 —— 三个固定摊位，空位也有牌位，架面不塌
 	var rx := 300.0
-	for i in for_sale_relics.size():
-		var it: Dictionary = for_sale_relics[i]
-		var r: Dictionary = G.relics[it["id"]]
-		var item_view := _ShopItem.new()
-		item_view.kind = "relic"
-		item_view.relic = r
-		item_view.price = int(it["price"])
-		item_view.sold = it["sold"]
-		item_view.position = Vector2(rx + i * 440.0, 620)
-		item_view.size = Vector2(400, 170)
-		item_view.clicked.connect(_on_relic_clicked.bind(i))
-		_relic_layer.add_child(item_view)
-	var sv := _ShopItem.new()
-	sv.kind = "remove"
-	sv.icon_name = "ic_cleanse"
-	sv.title = "净化牌组"
-	sv.desc = "永久移除一张牌，精简牌组"
-	sv.price = remove_price
-	sv.position = Vector2(rx + 2 * 440.0, 620)
-	sv.size = Vector2(400, 170)
-	sv.clicked.connect(_on_remove_pressed)
-	_relic_layer.add_child(sv)
-	# 武器（第 2 列）
+	var slots: Array = []
+	if for_sale_relics.size() > 0:
+		var it: Dictionary = for_sale_relics[0]
+		slots.append({"kind": "relic", "idx": 0, "price": int(it["price"]), "sold": it["sold"]})
+	else:
+		slots.append({"kind": "empty", "title": "法宝架", "desc": "此行已空 · 下回再候机缘"})
 	if not for_sale_weapon.is_empty():
-		var wd: Dictionary = G.weapon_def(str(for_sale_weapon["id"]))
-		var wv := _ShopItem.new()
-		wv.kind = "weapon"
-		wv.icon_name = str(wd["icon"])
-		wv.title = str(wd["name"])
-		wv.desc = "%s（%d 次）" % [str(wd["desc"]), int(wd["uses"])]
-		wv.price = int(for_sale_weapon["price"])
-		wv.sold = bool(for_sale_weapon["sold"])
-		wv.position = Vector2(rx + 1 * 440.0, 620)
-		wv.size = Vector2(400, 170)
-		wv.clicked.connect(_on_weapon_pressed)
-		_relic_layer.add_child(wv)
+		slots.append({"kind": "weapon", "price": int(for_sale_weapon["price"]), "sold": bool(for_sale_weapon["sold"])})
+	else:
+		var full: bool = G.weapon_items.size() >= 3
+		slots.append({"kind": "empty", "title": "兵器架", "desc": "兵匣已满 · 最多三把" if full else "此行已空 · 下回再候机缘"})
+	slots.append({"kind": "remove", "price": remove_price, "sold": false})
+	for i in slots.size():
+		var s: Dictionary = slots[i]
+		var item_view := _ShopItem.new()
+		item_view.kind = str(s["kind"])
+		item_view.price = int(s.get("price", 0))
+		item_view.sold = bool(s.get("sold", false))
+		item_view.title = str(s.get("title", ""))
+		item_view.desc = str(s.get("desc", ""))
+		match item_view.kind:
+			"relic":
+				var r: Dictionary = G.relics[for_sale_relics[int(s["idx"])]["id"]]
+				item_view.relic = r
+				item_view.clicked.connect(_on_relic_clicked.bind(int(s["idx"])))
+			"weapon":
+				var wd: Dictionary = G.weapon_def(str(for_sale_weapon["id"]))
+				item_view.icon_name = str(wd["icon"])
+				item_view.title = str(wd["name"])
+				item_view.desc = "%s（%d 次）" % [str(wd["desc"]), int(wd["uses"])]
+				item_view.clicked.connect(_on_weapon_pressed)
+			"remove":
+				item_view.icon_name = "ic_cleanse"
+				item_view.title = "净化牌组"
+				item_view.desc = "永久移除一张牌，精简牌组"
+				item_view.clicked.connect(_on_remove_pressed)
+		item_view.position = Vector2(rx + i * 460.0, 620)
+		item_view.size = Vector2(420, 170)
+		_relic_layer.add_child(item_view)
 	# 更新服务禁用状态
 	if for_sale_relics.size() > 0:
 		for ch in _relic_layer.get_children():
@@ -244,13 +247,30 @@ func _leave() -> void:
 
 func _draw() -> void:
 	UIKit.draw_screen_header(self, "坊市", "以灵石换取机缘 · 每次经过只此一回")
-	# 列标题：铜色菱形 + 文字，与各自列左缘对齐
+	# 卡牌栏：铜色菱形 + 文字 + 架面
 	UIKit.draw_text(self, "卡牌", Vector2(_card_x0 - 4, 196), 24, UIKit.C["text_dim"])
 	draw_rect(Rect2(_card_x0 - 22, 180, 10, 10), UIKit.C["copper"])
-	UIKit.draw_text(self, "法宝 · 兵器 · 服务", Vector2(304, 604), 24, UIKit.C["text_dim"])
-	draw_rect(Rect2(286, 588, 10, 10), UIKit.C["copper"])
+	var card_n: int = 3
+	var cw: float = card_n * CardView.W + (card_n - 1) * 48.0
+	var shelf_y: float = 240.0 + CardView.H + 16.0
+	_shelf(_card_x0 - 46.0, shelf_y, cw + 92.0)
+	# 三个摊位：法宝 / 兵器 / 服务
+	var labels := ["法宝", "兵器", "服务"]
+	for i in 3:
+		var sx := 300.0 + i * 460.0
+		draw_rect(Rect2(sx, 588, 10, 10), UIKit.C["copper"])
+		UIKit.draw_text(self, labels[i], Vector2(sx + 18, 606), 24, UIKit.C["text_dim"])
+	_shelf(282.0, 812.0, 1400.0)
 	if _msg_t > 0.0:
-		UIKit.draw_text_c(self, _msg, Vector2(960, 900), 32, Color(1.0, 0.86, 0.5, minf(1.0, _msg_t * 2.0)))
+		UIKit.draw_text_c(self, _msg, Vector2(960, 930), 32, Color(1.0, 0.86, 0.5, minf(1.0, _msg_t * 2.0)))
+
+
+## 木架面：一条深底 + 铜色亮边 + 暗影，让商品"摆在架上"
+func _shelf(x: float, y: float, w: float) -> void:
+	draw_rect(Rect2(x, y, w, 10), Color(0.09, 0.065, 0.05, 0.92))
+	draw_rect(Rect2(x, y, w, 2), Color(0.62, 0.42, 0.23, 0.85))
+	draw_rect(Rect2(x, y + 2, w, 2), Color(0.20, 0.13, 0.09, 0.9))
+	draw_rect(Rect2(x + 6, y + 12, w - 12, 8), Color(0.0, 0.0, 0.0, 0.22))
 
 
 func test_buy_all() -> void:
@@ -285,7 +305,27 @@ class _ShopItem extends Control:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			clicked.emit()
 
+	func _dashed(r: Rect2, col: Color, dash: float = 14.0, gap: float = 10.0) -> void:
+		var x := r.position.x
+		while x < r.position.x + r.size.x:
+			var w: float = minf(dash, r.position.x + r.size.x - x)
+			draw_rect(Rect2(x, r.position.y, w, 2), col)
+			draw_rect(Rect2(x, r.position.y + r.size.y - 2, w, 2), col)
+			x += dash + gap
+		var y := r.position.y
+		while y < r.position.y + r.size.y:
+			var h: float = minf(dash, r.position.y + r.size.y - y)
+			draw_rect(Rect2(r.position.x, y, 2, h), col)
+			draw_rect(Rect2(r.position.x + r.size.x - 2, y, 2, h), col)
+			y += dash + gap
+
 	func _draw() -> void:
+		if kind == "empty":
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.055, 0.042, 0.036, 0.72))
+			_dashed(Rect2(2, 2, size.x - 4, size.y - 4), Color(0.46, 0.33, 0.22, 0.70))
+			UIKit.draw_text_c(self, title, Vector2(size.x * 0.5, size.y * 0.5 - 14), 30, Color("6f5942"))
+			UIKit.draw_text_c(self, desc, Vector2(size.x * 0.5, size.y * 0.5 + 26), 20, Color("54463a"))
+			return
 		if kind == "relic":
 			title = relic["name"]
 			desc = relic["desc"]

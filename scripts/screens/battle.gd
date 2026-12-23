@@ -70,7 +70,7 @@ func _build_scene() -> void:
 	var sprite_path: String = "enemies/%s" % logic.enemy_def["sprite"]
 	var etex: Texture2D = UIKit.tex(sprite_path)
 	var is_boss: bool = logic.enemy_rank == "boss"
-	var target_h := 460.0 if is_boss else 420.0
+	var target_h := 459.0 if is_boss else 420.0
 	var escale := target_h / float(etex.get_height())
 	var target_w: float = roundf(float(etex.get_width()) * escale / 3.0) * 3.0
 	enemy_box = Rect2(1215.0 - target_w * 0.5, 650.0 - target_h, target_w, target_h)
@@ -436,6 +436,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			var idx := k - KEY_1
 			if idx < logic.hand.size():
 				_play_index(idx)
+		elif k == KEY_0:
+			if 9 < logic.hand.size():
+				_play_index(9)
+		elif k == KEY_E:
+			_on_end_turn()
 
 
 func _play_index(idx: int) -> void:
@@ -895,21 +900,26 @@ class _Hud extends Control:
 		UIKit.draw_text_c(self, G.hero_name, Vector2(196, 58), 36, Color("f4dca8"))
 		UIKit.draw_text_c(self, G.hero_title, Vector2(292, 68), 20, UIKit.C["text_dim"])
 		UIKit.draw_text_c(self, "· %s ·" % G.char_passive_name, Vector2(196, 100), 18, Color(0.80, 0.68, 0.50, 0.92))
-		# 气血条
+		# 气血条（数值徽章右对齐，右侧留 12px）
 		var hp_r := Rect2(348, 40, 250, 26)
 		UIKit.draw_bar(self, hp_r, float(lg.hp) / float(max(1, lg.max_hp)), UIKit.C["hp"], UIKit.C["hp_hi"])
-		UIKit.draw_text_c(self, "%d / %d" % [lg.hp, lg.max_hp], hp_r.get_center() + Vector2(0, -1), 18, Color("fff0d8"))
+		var hp_txt := "%d / %d" % [lg.hp, lg.max_hp]
+		var hp_tw: float = UIKit.text_size(hp_txt, 18).x
+		draw_rect(Rect2(hp_r.end.x - hp_tw - 20.0, hp_r.position.y + 4, hp_tw + 14.0, 18), Color(0.10, 0.03, 0.02, 0.42))
+		UIKit.draw_text(self, hp_txt, Vector2(hp_r.end.x - 12.0 - hp_tw, hp_r.position.y + 19), 18, Color("fff0d8"))
 		# 体力条
 		var st_r := Rect2(348, 76, 250, 26)
 		UIKit.draw_bar(self, st_r, float(lg.stamina) / float(max(1, lg.stamina_max)), UIKit.C["stamina"], UIKit.C["stamina_hi"])
 		UIKit.draw_text_c(self, "体力 %d / %d" % [lg.stamina, lg.stamina_max], st_r.get_center() + Vector2(0, -1), 18, Color("fff0d8"))
-		# 灵力
-		draw_texture_rect(UIKit.icon("ic_qi"), Rect2(618, 48, 34, 34), false)
-		UIKit.draw_text(self, "灵力 %d/%d" % [lg.energy, lg.energy_max], Vector2(656, 74), 24, Color("e8d4f0"))
-		# 护盾
-		draw_texture_rect(UIKit.icon("ic_shield"), Rect2(838, 48, 34, 34), false)
+		# 灵力（独立小底座）
+		_chip_base(Rect2(610, 44, 152, 38), Color("3a2242"))
+		draw_texture_rect(UIKit.icon("ic_qi"), Rect2(618, 48, 30, 30), false)
+		UIKit.draw_text(self, "灵力 %d/%d" % [lg.energy, lg.energy_max], Vector2(652, 70), 22, Color("e8d4f0"))
+		# 护盾（独立小底座）
+		_chip_base(Rect2(772, 44, 128, 38), Color("22333f"))
+		draw_texture_rect(UIKit.icon("ic_shield"), Rect2(780, 48, 30, 30), false)
 		var bcol: Color = UIKit.C["shield_hi"] if lg.block > 0 else UIKit.C["text_dim"]
-		UIKit.draw_text(self, "护盾 %d" % lg.block, Vector2(876, 74), 24, bcol)
+		UIKit.draw_text(self, "护盾 %d" % lg.block, Vector2(814, 70), 22, bcol)
 		# 玩家状态徽记
 		var x := 1000.0
 		for key in ["strength", "burn", "poison", "weak", "break", "thorns"]:
@@ -926,6 +936,14 @@ class _Hud extends Control:
 			UIKit.draw_text(self, lbl, Vector2(1190, 62), 18, Color("d88a5a"))
 		# 当前敌人属性克制的提示点：显示敌人五行
 		# （敌人五行显示在其名牌处）
+
+	func _chip_base(r: Rect2, tint: Color) -> void:
+		# 小底座：外描边 + 深底 + 顶部铜线与色带
+		draw_rect(r.grow(2), Color(0.02, 0.014, 0.018, 0.85))
+		draw_rect(r, Color(0.055, 0.042, 0.05, 0.92))
+		draw_rect(Rect2(r.position, Vector2(r.size.x, 3)), tint.lightened(0.1))
+		draw_rect(Rect2(r.position, Vector2(3, r.size.y)), tint.darkened(0.2))
+		draw_rect(Rect2(r.end.x - 3, r.position.y, 3, r.size.y), Color(0.02, 0.014, 0.018, 0.7))
 
 
 class _Orbs extends Control:
@@ -1138,12 +1156,19 @@ class _EnemyPlaque extends Control:
 			"boss": rank_tag = "[塔主] "
 			_: rank_tag = ""
 		var nm: String = rank_tag + lg.enemy_name
-		draw_texture_rect(UIKit.element_icon(lg.enemy_element), Rect2(26, 14, 28, 28), false)
-		UIKit.draw_text_c(self, nm, Vector2(176, 30), 26, Color("f4dca8"))
+		# 元素图标加菱形衬底，避免小图标糊成一个点
+		draw_rect(Rect2(20, 8, 38, 38), Color(0.055, 0.042, 0.038, 0.95))
+		draw_rect(Rect2(20, 8, 38, 38), Color(0.62, 0.42, 0.24, 0.85), false, 1.0)
+		draw_texture_rect(UIKit.element_icon(lg.enemy_element), Rect2(24, 12, 30, 30), false)
+		# 名称带投影，压在亮底上也清楚
+		_shadow_text_c(nm, Vector2(176, 30), 26, Color("f4dca8"))
 		# 血条
 		var hr := Rect2(36, 64, 290, 24)
 		UIKit.draw_bar(self, hr, float(lg.enemy_hp) / float(max(1, lg.enemy_max_hp)), Color("b03a2a"), Color("e86a4a"))
-		UIKit.draw_text_c(self, "%d / %d" % [lg.enemy_hp, lg.enemy_max_hp], hr.get_center() + Vector2(0, -1), 18, Color("fff0d8"))
+		var hp_txt := "%d / %d" % [lg.enemy_hp, lg.enemy_max_hp]
+		_shadow_text_c(hp_txt, hr.get_center() + Vector2(0, -1), 18, Color("fff4e2"))
+		# 名牌下沿铜线，收住这块牌
+		draw_rect(Rect2(16, 45, 296, 2), Color(0.70, 0.46, 0.24, 0.55))
 		# 护盾徽记
 		if lg.enemy_block > 0:
 			draw_rect(Rect2(332, 62, 84, 28), UIKit.C["ink3"])
@@ -1165,6 +1190,13 @@ class _EnemyPlaque extends Control:
 			mx = _badge(mx, by, "%s %d/%d" % [str(lg.minion_name), int(lg.minion_hp), int(lg.minion_max)], Color("b8a0d8"))
 		if lg.affix_id != "":
 			mx = _badge(mx, by, str(G.affix_name(lg.affix_id)), UIKit.C["gold"])
+
+	func _shadow_text_c(t: String, pos: Vector2, fs: int, col: Color) -> void:
+		## 四向投影的居中文字，压在亮色/彩色底上仍清晰
+		var sh := Color(0.02, 0.012, 0.012, 0.88)
+		for d in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2), Vector2(2, 2)]:
+			UIKit.draw_text_c(self, t, pos + d, fs, sh)
+		UIKit.draw_text_c(self, t, pos, fs, col)
 
 	func _badge(x: float, y: float, s: String, col: Color) -> float:
 		var w0: float = UIKit.text_size(s, 17).x + 16.0
@@ -1204,7 +1236,9 @@ class _Intent extends Control:
 				out.append({"kind": "tag", "v": "强化", "col": Color("e0a090")})
 			else:
 				out.append({"kind": "icon", "v": "ic_intent_debuff"})
-				out.append({"kind": "text", "v": "%s %d" % [G.STATUS_NAMES[key], int(mv.get("value", 1))], "col": G.STATUS_COLORS[key].lightened(0.15), "fs": 24})
+				var val := int(mv.get("value", 1))
+				var dtxt: String = ("力量 -%d" % val) if key == "weak" else ("%s %d" % [G.STATUS_NAMES[key], val])
+				out.append({"kind": "text", "v": dtxt, "col": G.STATUS_COLORS[key].lightened(0.15), "fs": 24})
 				out.append({"kind": "tag", "v": "削弱", "col": Color("c8a8d8")})
 		if mv.has("summon"):
 			out.append({"kind": "icon", "v": "ic_intent_buff"})
