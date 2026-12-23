@@ -4,7 +4,11 @@ extends Control
 
 const HAND_CARD_W := 168.0
 const HAND_CARD_H := 236.0
-const HAND_CENTER := Vector2(975, 902)
+const HAND_CENTER := Vector2(1010, 900)
+const HAND_SPAN := 980.0       # 手牌整排允许的最大宽度
+const HAND_LIMIT := 10
+const HAND_GAP := 26.0         # 悬停时邻卡让位距离
+const HAND_GAP_SEL := 36.0     # 选中/拖拽时让位距离
 
 var params: Dictionary = {}
 var logic: BattleLogic
@@ -15,6 +19,9 @@ var dragging := false
 var busy := false
 var _time := 0.0
 var _ended_handled := false
+var hover_idx := -1
+var _hover_lock := false
+var _base_rects: Array = []
 
 var hand_root: Control
 var fx_root: Control
@@ -25,6 +32,7 @@ var orbs: _Orbs
 var plaque: _EnemyPlaque
 var intent_view: _Intent
 var rack: _Rack
+var hand_count_view: Control
 var hand_views: Array = []
 var end_btn: PixelButton
 var draw_lbl: Label
@@ -169,6 +177,13 @@ func _build_scene() -> void:
 	hand_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hand_root.z_index = 10
 	add_child(hand_root)
+	hand_count_view = _HandCount.new()
+	hand_count_view.scr = self
+	hand_count_view.position = Vector2.ZERO
+	hand_count_view.size = Vector2(1920, 1080)
+	hand_count_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hand_count_view.z_index = 40
+	add_child(hand_count_view)
 	fx_root = Control.new()
 	fx_root.position = Vector2.ZERO
 	fx_root.size = Vector2(1920, 1080)
@@ -191,6 +206,8 @@ func rebuild_hand() -> void:
 			cv.queue_free()
 	hand_views.clear()
 	sel_idx = -1
+	hover_idx = -1
+	_base_rects.clear()
 	for i in logic.hand.size():
 		var cv := CardView.new()
 		var entry: Dictionary = logic.hand[i]
@@ -203,33 +220,115 @@ func rebuild_hand() -> void:
 	_layout_hand()
 
 
+## 手牌布局：≤7 张扇面展开；≥8 张进入叠藏（书脊式，只露左侧名称条与费用）
 func _layout_hand() -> void:
 	var n: int = hand_views.size()
 	if n == 0:
+		_base_rects.clear()
 		return
-	var spacing: float = minf(152.0, 860.0 / float(n))
+	var W := HAND_CARD_W
+	var H := HAND_CARD_H
+	# ---- 每张的横向间距 ----
+	var step: float
 	var tilt := 4.2
+	var spine := false
+	match n:
+		1, 2, 3, 4, 5:
+			step = 156.0
+		6:
+			step = 150.0
+		7:
+			step = 142.0
+		8:
+			step = 62.0
+		9:
+			step = 50.0
+		_:
+			step = 38.0
+	if n >= 8:
+		spine = true
+		tilt = 0.0
+	# 整排不得超出手牌区
+	if n > 1:
+		step = minf(step, (HAND_SPAN - W) / float(n - 1))
+	# ---- 让位计算 ----
+	var shift := 0.0
+	var focus := -1
+	if drag_idx >= 0:
+		focus = drag_idx
+		shift = HAND_GAP_SEL * 1.5
+	elif sel_idx >= 0:
+		focus = sel_idx
+		shift = HAND_GAP_SEL
+	elif hover_idx >= 0:
+		focus = hover_idx
+		shift = HAND_GAP
+	_base_rects.clear()
+	if OS.has_environment("ZYT_AUTOTEST"):
+		print("[HAND] n=%d step=%.0f spine=%s focus=%d hover=%d sel=%d" % [n, step, spine, focus, hover_idx, sel_idx])
+		var dbg := ""
+		for i in hand_views.size():
+			dbg += "(%d:%.0f,%.0f s%.2f z%d) " % [i, hand_views[i].position.x, hand_views[i].position.y, hand_views[i].scale.x, hand_views[i].z_index]
+		print("[HANDPOS] " + dbg)
 	for i in n:
 		var cv: CardView = hand_views[i]
 		var c := float(i) - float(n - 1) * 0.5
-		var center := HAND_CENTER + Vector2(c * spacing, absf(c) * absf(c) * 5.0)
-		var ang := deg_to_rad(c * tilt)
-		if i == sel_idx:
-			center.y -= 46.0
-			ang = 0.0
-		elif cv.glow and not busy and drag_idx == -1:
-			center.y -= 26.0
-			ang *= 0.4
-		cv.pivot_offset = Vector2(HAND_CARD_W * 0.5, HAND_CARD_H * 0.5)
-		cv.position = center - Vector2(HAND_CARD_W * 0.5, HAND_CARD_H * 0.5)
-		cv.rotation = ang
+		var x: float = HAND_CENTER.x + c * step
+		if focus >= 0 and i != focus:
+			x += shift if i > focus else -shift
+		var y: float = HAND_CENTER.y + absf(c) * absf(c) * 5.0 * (0.0 if spine else 1.0)
+		_base_rects.append(Rect2(x - W * 0.5, y - H * 0.5, W, H))
+		var s := 1.0
+		if i == drag_idx:
+			s = 1.12
+		elif i == sel_idx:
+			y -= 74.0
+			s = 1.12
+		elif i == hover_idx:
+			y -= 54.0 if spine else 46.0
+			s = 1.12
+		cv.pivot_offset = Vector2(W * 0.5, H * 0.5)
+		cv.scale = Vector2(s, s)
+		cv.position = Vector2(x - W * 0.5, y - H * 0.5)
+		cv.rotation = deg_to_rad(c * tilt)
+		cv.set_spine(spine and i != focus and i != n - 1)
 		cv.set_selected(i == sel_idx)
 		cv.set_playable(logic.can_play(i))
-		cv.z_index = 0 if drag_idx != i else 20
+		cv.z_index = 0
+	# ---- 叠放顺序：悬停/选中/拖拽置顶 ----
 	for i in n:
 		hand_root.move_child(hand_views[i], i)
+	if hover_idx >= 0 and hover_idx < n and drag_idx < 0 and not dragging:
+		hand_views[hover_idx].z_index = 20
+		hand_root.move_child(hand_views[hover_idx], n - 1)
 	if sel_idx >= 0 and sel_idx < n:
+		hand_views[sel_idx].z_index = 24
 		hand_root.move_child(hand_views[sel_idx], n - 1)
+	if drag_idx >= 0 and drag_idx < n:
+		hand_views[drag_idx].z_index = 30
+		hand_root.move_child(hand_views[drag_idx], n - 1)
+
+
+## 用鼠标位置判定悬停（避免卡片抬升后 enter/exit 反复横跳）
+func _update_hover() -> void:
+	if _hover_lock:
+		return
+	var nh := -1
+	if not busy and not logic.over and drag_idx < 0 and not dragging:
+		var mp := get_global_mouse_position()
+		for i in _base_rects.size():
+			if (_base_rects[i] as Rect2).grow(4).has_point(mp):
+				nh = i
+	if nh != hover_idx:
+		hover_idx = nh
+		_layout_hand()
+
+
+## 自动跑测用：锁定/解除手牌悬停（窗口在屏幕外，真实鼠标不可用）
+func test_hover(i: int) -> void:
+	_hover_lock = i >= 0
+	hover_idx = i
+	_layout_hand()
 
 
 func _hand_index(cv) -> int:
@@ -332,6 +431,26 @@ func _play_index(idx: int) -> void:
 		_on_battle_end()
 
 
+func test_fill_hand(n: int) -> void:
+	## 自动跑测用：把手牌调整为 n 张
+	var guard := 0
+	while logic.hand.size() < n and guard < 60:
+		guard += 1
+		logic._draw_one([])
+	if logic.hand.size() > n:
+		logic.hand.resize(n)
+	rebuild_hand()
+	refresh_all()
+
+
+## 自动跑测用：手牌满时再抽一张，验证「手牌已满」提示
+func test_draw_overflow() -> void:
+	var ev: Array = []
+	logic._draw_one(ev)
+	print("[OVERFLOW] hand=%d warned=%s ev=%s" % [logic.hand.size(), str(logic._warned_full), str(ev)])
+	_play_events(ev, true)
+
+
 func _on_end_turn() -> void:
 	if busy or logic.over:
 		return
@@ -418,7 +537,7 @@ func _play_events(ev: Array, instant: bool = false, cast_pos: Vector2 = Vector2.
 			"death":
 				await _wait(0.3)
 			"hand_full":
-				_float_text("手牌已满", Vector2(975, 800), Color("e0b070"), 28)
+				_float_text("手牌已满", Vector2(1010, 706), Color("f0c890"), 30)
 				await _wait(0.2)
 			"new_turn":
 				await _wait(0.15)
@@ -534,13 +653,31 @@ func refresh_all() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_update_hover()
 	if intent_view:
 		intent_view.queue_redraw()
+	if hand_count_view:
+		hand_count_view.queue_redraw()
 	queue_redraw()
 
 
 func _draw() -> void:
 	pass
+
+
+## 手牌计数（底栏右下角，铜色细字，不抢视觉）
+class _HandCount extends Control:
+	var scr
+	func _draw() -> void:
+		if scr == null or scr.logic == null:
+			return
+		var n: int = scr.logic.hand.size()
+		var full: bool = n >= scr.HAND_LIMIT
+		var cnt := "手牌 %d / %d" % [n, scr.HAND_LIMIT]
+		var w: float = UIKit.text_size(cnt, 18).x
+		var x: float = 1530.0 - w
+		var col: Color = Color("d59a55") if full else Color("8c7047")
+		UIKit.draw_text(self, cnt, Vector2(x, 1068), 18, col)
 
 
 class _Hint extends Control:

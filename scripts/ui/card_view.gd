@@ -16,6 +16,8 @@ var high_light := false
 var price_text := ""
 var compact := false
 var hover_scale := true
+var spine := false        # 叠藏态：左侧竖排「书脊」名称条
+const SPINE_W := 38.0
 var _t := 0.0
 var _scale_tw: Tween
 
@@ -83,6 +85,12 @@ func set_selected(v: bool) -> void:
 	queue_redraw()
 
 
+func set_spine(v: bool) -> void:
+	if spine != v:
+		spine = v
+		queue_redraw()
+
+
 func _poly_chamfer(r: Rect2, cut: float) -> PackedVector2Array:
 	var x := r.position.x
 	var y := r.position.y
@@ -111,7 +119,7 @@ func _draw() -> void:
 	# 选中/悬停外发光
 	if selected or high_light:
 		draw_polyline(_closed(_poly_chamfer(Rect2(-3, -3, W + 6, H + 6), 12)), Color("ffe4a0") if selected else Color("e8c56a"), 3.0)
-	elif glow:
+	elif glow and not spine:
 		# 稀有度光晕（呼吸）
 		var pa := 0.35 + 0.25 * sin(_t * 5.0)
 		draw_polyline(_closed(_poly_chamfer(Rect2(-7, -7, W + 14, H + 14), 14)), Color(edge.r, edge.g, edge.b, pa * 0.45), 6.0)
@@ -206,6 +214,34 @@ func _draw() -> void:
 		draw_rect(pr, UIKit.C["gold"], false, 2.0)
 		draw_texture_rect(UIKit.icon("ic_artifact"), Rect2(pr.position.x + 6, pr.position.y + 5, 20, 20), false)
 		UIKit.draw_text_c(self, price_text, Vector2(pr.position.x + 56, pr.position.y + 15), 20, UIKit.C["gold"])
+
+	# ---- 叠藏书脊：只露左侧竖排名称 + 费用角标 ----
+	if spine:
+		var sw := SPINE_W
+		var base := Color("150e0c") if playable else Color("120c0b")
+		draw_rect(Rect2(0, 0, sw, H), base)
+		draw_rect(Rect2(sw - 2, 0, 2, H), edge)
+		draw_rect(Rect2(0, 0, sw, 2), edge.lightened(0.2))
+		draw_rect(Rect2(0, H - 2, sw, 2), edge.darkened(0.35))
+		# 顶部元素色块 + 费用
+		draw_rect(Rect2(2, 2, sw - 4, 28), ecol.darkened(0.42))
+		draw_rect(Rect2(2, 2, sw - 4, 2), ecol.lightened(0.2))
+		UIKit.draw_text_c(self, str(cost), Vector2(sw * 0.5, 16), 26, ecol.lightened(0.35) if playable else UIKit.C["text_dim"])
+		# 竖排名称
+		var nm: String = G.card_display_name(entry)
+		var ty2 := 52.0
+		var tcol2: Color = Color("f4dfae") if playable else Color("8d7b66")
+		for ch in nm:
+			if ty2 > H - 30:
+				break
+			UIKit.draw_text_c(self, ch, Vector2(sw * 0.5, ty2), 18, tcol2)
+			ty2 += 21.0
+		# 稀有度细标
+		if rarity != "basic":
+			draw_rect(Rect2(sw * 0.5 - 4, H - 24, 8, 8), edge.lightened(0.15))
+		# 底部元素细线（节奏感）
+		draw_rect(Rect2(4, H - 10, sw - 8, 3), ecol.darkened(0.15))
+		draw_rect(Rect2(0, H - 3, sw, 3), Color("0a0706"))
 
 
 func _closed(pts: PackedVector2Array) -> PackedVector2Array:

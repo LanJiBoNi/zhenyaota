@@ -44,6 +44,21 @@ func _run() -> void:
 	# ---------- 第 1 层：战斗 ----------
 	await _map_pick(["battle"])
 	await G.main.shot("03_battle.png")
+	# 手牌叠藏：补满 10 张
+	G.main.current.test_fill_hand(10)
+	await _wait(0.35)
+	await G.main.shot("03c1_battle_hand10.png")
+	G.main.current.test_hover(4)
+	await _wait(0.35)
+	await G.main.shot("03c2_battle_hand10_hover.png")
+	G.main.current.test_hover(-1)
+	await _wait(0.25)
+	G.main.current.test_draw_overflow()
+	await _wait(0.3)
+	await G.main.shot("03c4_battle_handfull.png")
+	G.main.current.test_fill_hand(6)
+	await _wait(0.3)
+	await G.main.shot("03c3_battle_hand6.png")
 	await _auto_battle()
 	await _await_screen(["reward", "result"])
 	if G.main.current_name == "reward":

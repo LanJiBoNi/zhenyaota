@@ -283,17 +283,17 @@ func _deal_to_enemy(raw: int, ev: Array, crit: bool, broken: bool) -> Dictionary
 	return {"hp": dmg, "blocked": blocked}
 
 func _draw_one(ev: Array) -> void:
+	if hand.size() >= HAND_MAX:
+		if not _warned_full:
+			_warned_full = true
+			ev.append({"type": "hand_full", "amount": hand.size()})
+		return
 	if draw_pile.is_empty():
 		if discard_pile.is_empty():
 			return
 		draw_pile = discard_pile.duplicate()
 		discard_pile = []
 		_shuffle(draw_pile)
-	if hand.size() >= HAND_MAX:
-		if not _warned_full:
-			_warned_full = true
-			ev.append({"type": "hand_full", "amount": hand.size()})
-		return
 	var c: Dictionary = draw_pile.pop_back()
 	c["cost"] = G.card_def(c["id"])["cost"]
 	hand.append(c)

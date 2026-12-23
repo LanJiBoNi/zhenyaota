@@ -10,7 +10,9 @@ UI = os.path.join(ROOT, 'assets', 'ui')
 
 def soften(name, ramp_top, ramp_bot):
     p = os.path.join(UI, name)
-    orig = p.replace('.png', '.orig.png')
+    bak_dir = os.path.join(ROOT, 'tools', 'plate_bak')
+    os.makedirs(bak_dir, exist_ok=True)
+    orig = os.path.join(bak_dir, name)
     if not os.path.exists(orig):
         Image.open(p).save(orig)
     im = Image.open(orig).convert('RGBA')
