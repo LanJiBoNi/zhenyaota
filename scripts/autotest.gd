@@ -15,10 +15,19 @@ func _run() -> void:
 	G.main.goto("title")
 	await _wait(0.9)
 	await G.main.shot("01_title.png")
+	# 标题按钮悬停态
+	await _hover_pos(Vector2(352, 720))
+	await G.main.shot("01b_title_hover.png")
+	await _hover_pos(Vector2(1880, 20))
 	G.new_run()
 	G.main.goto("map")
 	await _wait(0.8)
 	await G.main.shot("02_map_f1.png")
+	# 地图节点悬停态（第 1 层左侧战斗节点）
+	await _hover_pos(Vector2(418, 930))
+	await _wait(0.3)
+	await G.main.shot("02b_map_hover.png")
+	await _hover_pos(Vector2(1880, 20))
 
 	# ---------- 第 1 层：战斗 ----------
 	await _map_pick(["battle"])
@@ -238,3 +247,15 @@ func _wait(sec: float) -> void:
 		await get_tree().create_timer(minf(sec, 0.04)).timeout
 		return
 	await get_tree().create_timer(sec).timeout
+
+
+func _hover_pos(pos: Vector2) -> void:
+	## 模拟鼠标移动到指定位置，触发 Control 悬停态
+	var ev := InputEventMouseMotion.new()
+	ev.position = pos
+	ev.global_position = pos
+	ev.relative = Vector2(1, 1)
+	Input.parse_input_event(ev)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().create_timer(0.28).timeout

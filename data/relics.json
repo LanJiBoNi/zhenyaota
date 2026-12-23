@@ -1,10 +1,58 @@
 {
-  "relics": [
-    {"id": "sword_ribbon", "name": "青锋剑意", "short": "剑意", "icon": "ic_sword", "desc": "攻击牌造成的伤害 +2", "hook": "attack_flat", "value": 2},
-    {"id": "iron_mirror", "name": "玄铁护心镜", "short": "护心镜", "icon": "ic_shield", "desc": "每场战斗开始时获得 8 点护盾", "hook": "start_block", "value": 8},
-    {"id": "spirit_orb", "name": "聚灵珠", "short": "聚灵珠", "icon": "ic_qi", "desc": "每回合灵力上限 +1", "hook": "energy", "value": 1},
-    {"id": "spring_jade", "name": "回春丹", "short": "回春丹", "icon": "ic_pill", "desc": "战斗胜利后回复 5 点气血", "hook": "post_battle_heal", "value": 5},
-    {"id": "wolf_fang", "name": "灼焰珠", "short": "灼焰珠", "icon": "ic_talisman", "desc": "攻击命中时附带 1 层灼烧", "hook": "attack_burn", "value": 1},
-    {"id": "silk_pouch", "name": "聚宝盆", "short": "聚宝盆", "icon": "ic_hp", "desc": "最大气血 +15，并立即回复 15 点气血", "hook": "max_hp", "value": 15}
-  ]
+ "relics": [
+  {
+   "id": "sword_ribbon",
+   "name": "青锋剑意",
+   "short": "剑意",
+   "icon": "ic_r_sword",
+   "desc": "攻击牌造成的伤害 +2",
+   "hook": "attack_flat",
+   "value": 2
+  },
+  {
+   "id": "iron_mirror",
+   "name": "玄铁护心镜",
+   "short": "护心镜",
+   "icon": "ic_r_mirror",
+   "desc": "每场战斗开始时获得 8 点护盾",
+   "hook": "start_block",
+   "value": 8
+  },
+  {
+   "id": "spirit_orb",
+   "name": "聚灵珠",
+   "short": "聚灵珠",
+   "icon": "ic_r_orb",
+   "desc": "每回合灵力上限 +1",
+   "hook": "energy",
+   "value": 1
+  },
+  {
+   "id": "spring_jade",
+   "name": "回春丹",
+   "short": "回春丹",
+   "icon": "ic_r_pill",
+   "desc": "战斗胜利后回复 5 点气血",
+   "hook": "post_battle_heal",
+   "value": 5
+  },
+  {
+   "id": "wolf_fang",
+   "name": "灼焰珠",
+   "short": "灼焰珠",
+   "icon": "ic_r_bead",
+   "desc": "攻击命中时附带 1 层灼烧",
+   "hook": "attack_burn",
+   "value": 1
+  },
+  {
+   "id": "silk_pouch",
+   "name": "聚宝盆",
+   "short": "聚宝盆",
+   "icon": "ic_r_pot",
+   "desc": "最大气血 +15，并立即回复 15 点气血",
+   "hook": "max_hp",
+   "value": 15
+  }
+ ]
 }

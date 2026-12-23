@@ -49,9 +49,14 @@ func _draw() -> void:
 	if disabled_now:
 		body = Color("3a3230"); hi = Color("4c4440"); lo = Color("262020"); txt = Color("7a7068")
 	elif press:
-		body = body.darkened(0.22); hi = body.lightened(0.1); txt = txt if style == "dark" else txt
+		body = body.darkened(0.22); hi = body.lightened(0.1)
 	elif hover:
 		body = body.lightened(0.12); hi = hi.lightened(0.15)
+	# 悬停外发光（三层柔光）
+	if hover and not disabled_now:
+		var gc: Color = hi if style != "dark" and style != "ghost" else Color("e09a55")
+		draw_rect(Rect2(-5, -5, w + 10, h + 4), Color(gc.r, gc.g, gc.b, 0.16))
+		draw_rect(Rect2(-2, -2, w + 4, h - 1), Color(gc.r, gc.g, gc.b, 0.26))
 
 	var oy := 3.0 if press else 0.0
 	if not press:

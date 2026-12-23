@@ -13,18 +13,18 @@ var _skip_btn: PixelButton
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var bgtr := UIKit.put_bg(self, "bg/event_bg.png")
+	var bgtr := UIKit.put_bg(self, "bg/battle_bg.png")
 	bgtr.z_index = -10
 	_bg = ColorRect.new()
 	_bg.z_index = -9
-	_bg.color = Color(0.03, 0.025, 0.035, 0.62)
+	_bg.color = Color(0.03, 0.025, 0.035, 0.52)
 	_bg.size = Vector2(1920, 1080)
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bg)
-	# 左侧主角立绘（装饰）
-	var hero := UIKit.put_tex(self, "chars/hero_face.png", Vector2(70, 430), Vector2(384, 576))
+	# 左侧主角（像素立绘，与战斗界面同一套素材）
+	var hero := UIKit.put_tex(self, "chars/hero_battle.png", Vector2(-36, 46), Vector2(768, 1152))
 	hero.z_index = -8
-	hero.modulate = Color(0.92, 0.9, 0.9, 0.96)
+	hero.modulate = Color(0.96, 0.95, 0.96, 1.0)
 	# 奖励结算
 	gold_gain = G.rng.randi_range(12, 20) + G.floor_no * 2
 	G.gold += gold_gain

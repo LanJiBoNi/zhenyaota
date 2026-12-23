@@ -36,8 +36,8 @@ const NODE_NAMES := {
 	"rest": "洞府", "chest": "宝箱", "boss": "塔主",
 }
 const NODE_ICONS := {
-	"battle": "nd_battle", "elite": "nd_elite", "event": "nd_event", "shop": "nd_shop",
-	"rest": "nd_rest", "chest": "nd_treasure", "boss": "ic_sword",
+	"battle": "ic_n_battle", "elite": "ic_n_elite", "event": "ic_n_event", "shop": "ic_n_shop",
+	"rest": "ic_n_rest", "chest": "ic_n_chest", "boss": "ic_n_boss",
 }
 const NODE_DESC := {
 	"battle": "与塔中妖物交手", "elite": "强敌镇守，奖励更丰", "event": "前路未卜，或有奇遇",

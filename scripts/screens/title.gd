@@ -11,14 +11,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := UIKit.put_bg(self, "bg/title_bg.png")
 	bg.z_index = -10
-	# 右侧主角立绘
-	var hero := UIKit.put_tex(self, "chars/hero_title.png", Vector2(1330, 250), Vector2(512, 768))
-	hero.z_index = -6
-	hero.modulate = Color(0.96, 0.97, 1.0, 1.0)
-	# 左侧压暗渐变，衬托标题
+	# 左侧压暗渐变，衬托标题（右侧人物已融入主视觉）
 	var grad := _Grad.new()
 	grad.position = Vector2.ZERO
-	grad.size = Vector2(1100, 1080)
+	grad.size = Vector2(1080, 1080)
 	grad.z_index = -5
 	add_child(grad)
 	_build_title()
@@ -40,7 +36,7 @@ func _build_title() -> void:
 	tag.position = Vector2(160, 590)
 	add_child(tag)
 	# 底部版本信息
-	var ver := UIKit.mk_label("试炼版 · 全新重构", 20, Color(0.72, 0.65, 0.55, 0.8), true)
+	var ver := UIKit.mk_label("初卷 · 山门试炼", 20, Color(0.72, 0.65, 0.55, 0.8), true)
 	ver.position = Vector2(164, 1010)
 	add_child(ver)
 
@@ -87,15 +83,15 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	# 缓慢飘动的星点与塔身灵光
-	for i in 14:
-		var x := fmod(120.0 + i * 137.0 + _t * (6.0 + i % 3 * 3.0), 1260.0)
-		var y := 120.0 + fmod(i * 67.0 + sin(_t * 0.6 + i) * 8.0, 420.0)
-		var a := 0.25 + 0.25 * sin(_t * 1.4 + i * 1.7)
-		draw_rect(Rect2(x, y, 3, 3), Color(0.9, 0.85, 0.7, a))
-	# 塔尖灵光（title_bg 中的塔身约在 x=1235）
+	for i in 9:
+		var x := fmod(120.0 + i * 121.0 + _t * (5.0 + i % 3 * 2.0), 1100.0)
+		var y := 120.0 + fmod(i * 61.0 + sin(_t * 0.6 + i) * 8.0, 380.0)
+		var a := 0.14 + 0.18 * sin(_t * 1.2 + i * 1.7)
+		draw_rect(Rect2(x, y, 3, 3), Color(0.9, 0.85, 0.7, maxf(a, 0.04)))
+	# 塔顶灵光（主视觉中的塔尖约在 (1228,160)）
 	var pulse := 0.5 + 0.5 * sin(_t * 1.2)
-	draw_circle(Vector2(1235, 230), 70.0 + pulse * 10.0, Color(0.95, 0.75, 0.45, 0.05 + pulse * 0.04))
-	draw_circle(Vector2(1235, 230), 26.0 + pulse * 4.0, Color(1.0, 0.85, 0.55, 0.08 + pulse * 0.07))
+	draw_circle(Vector2(1228, 180), 42.0 + pulse * 8.0, Color(0.95, 0.75, 0.45, 0.04 + pulse * 0.03))
+	draw_circle(Vector2(1228, 180), 14.0 + pulse * 3.0, Color(1.0, 0.85, 0.55, 0.07 + pulse * 0.06))
 
 
 ## 左侧暗角渐变
@@ -105,7 +101,7 @@ class _Grad extends Control:
 		for i in steps:
 			var x0: float = size.x * float(i) / steps
 			var x1: float = size.x * float(i + 1) / steps
-			var a := 0.80 * pow(1.0 - float(i) / steps, 1.6)
+			var a := 0.86 * pow(1.0 - float(i) / steps, 1.5)
 			draw_rect(Rect2(x0, 0, x1 - x0, size.y), Color(0.04, 0.03, 0.05, a))
 
 
@@ -134,7 +130,3 @@ class _TitleArt extends Control:
 			draw_string(f, Vector2(ox, 220), txt[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("e8b060"))
 			# 上半高光
 			draw_string(f, Vector2(ox, 218), txt[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.98, 0.86, 0.60, 0.28))
-		# 标题两端铜饰
-		for p in [Vector2(6, 180), Vector2(3 * adv + 20, 150)]:
-			draw_rect(Rect2(p, Vector2(18, 18)), Color("b5733c"))
-			draw_rect(Rect2(p + Vector2(4, 4), Vector2(10, 10)), Color("2a1a12"))

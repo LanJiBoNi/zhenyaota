@@ -15,14 +15,51 @@ var glow := false
 var high_light := false
 var price_text := ""
 var compact := false
+var hover_scale := true
+var _t := 0.0
+var _scale_tw: Tween
 
 
 func _init() -> void:
 	size = Vector2(W, H)
 	custom_minimum_size = Vector2(W, H)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	mouse_entered.connect(func(): glow = true; hovered.emit(self, true); queue_redraw())
-	mouse_exited.connect(func(): glow = false; hovered.emit(self, false); queue_redraw())
+	mouse_entered.connect(_on_enter)
+	mouse_exited.connect(_on_exit)
+
+
+func _on_enter() -> void:
+	glow = true
+	hovered.emit(self, true)
+	queue_redraw()
+	if hover_scale:
+		pivot_offset = Vector2(W * 0.5, H * 0.5)
+		_scale_to(1.07)
+		z_index = 25
+		set_process(true)
+
+
+func _on_exit() -> void:
+	glow = false
+	hovered.emit(self, false)
+	queue_redraw()
+	if hover_scale:
+		_scale_to(1.0)
+		z_index = 0
+		set_process(false)
+
+
+func _scale_to(s: float) -> void:
+	if _scale_tw != null and _scale_tw.is_valid():
+		_scale_tw.kill()
+	_scale_tw = create_tween()
+	_scale_tw.tween_property(self, "scale", Vector2(s, s), 0.09).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+
+
+func _process(delta: float) -> void:
+	if glow:
+		_t += delta
+		queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -75,7 +112,10 @@ func _draw() -> void:
 	if selected or high_light:
 		draw_polyline(_closed(_poly_chamfer(Rect2(-3, -3, W + 6, H + 6), 12)), Color("ffe4a0") if selected else Color("e8c56a"), 3.0)
 	elif glow:
-		draw_polyline(_closed(_poly_chamfer(Rect2(-3, -3, W + 6, H + 6), 12)), UIKit.C["copper_hi"], 2.0)
+		# 稀有度光晕（呼吸）
+		var pa := 0.35 + 0.25 * sin(_t * 5.0)
+		draw_polyline(_closed(_poly_chamfer(Rect2(-7, -7, W + 14, H + 14), 14)), Color(edge.r, edge.g, edge.b, pa * 0.45), 6.0)
+		draw_polyline(_closed(_poly_chamfer(Rect2(-3, -3, W + 6, H + 6), 12)), edge.lightened(0.15), 3.0)
 	# 外层深色描边
 	draw_colored_polygon(_poly_chamfer(full, 10), UIKit.C["ink3"])
 	# 铜色外框
@@ -122,7 +162,7 @@ func _draw() -> void:
 	draw_rect(parch.grow(-4), UIKit.C["parch_dark"], false, 1.0)
 	# 描述文字
 	var desc: String = G.card_desc(entry)
-	var wrapped: String = UIKit.wrap_text(desc, 16, 140.0)
+	var wrapped: String = UIKit.wrap_text(desc, 16, 152.0)
 	var lines := wrapped.split("\n")
 	var max_lines := 4
 	if lines.size() > max_lines:
@@ -158,13 +198,14 @@ func _draw() -> void:
 		draw_rect(Rect2(sc - Vector2(6, 6), Vector2(12, 12)), UIKit.C["gold"])
 		draw_rect(Rect2(sc - Vector2(3, 3), Vector2(6, 6)), Color("fff4c8"))
 
-	# 价格标签（商店）
+	# 价格标牌（商店）：悬浮在卡框上方，不压卡面
 	if price_text != "":
-		var pr := Rect2(W - 66, 118, 60, 28)
+		var pr := Rect2(W * 0.5 - 44, -34, 88, 30)
 		draw_rect(pr.grow(2), UIKit.C["ink3"])
 		draw_rect(pr, Color("2a1c14"))
 		draw_rect(pr, UIKit.C["gold"], false, 2.0)
-		UIKit.draw_text_c(self, price_text, pr.get_center(), 18, UIKit.C["gold"])
+		draw_texture_rect(UIKit.icon("ic_artifact"), Rect2(pr.position.x + 6, pr.position.y + 5, 20, 20), false)
+		UIKit.draw_text_c(self, price_text, Vector2(pr.position.x + 56, pr.position.y + 15), 20, UIKit.C["gold"])
 
 
 func _closed(pts: PackedVector2Array) -> PackedVector2Array:

@@ -2,7 +2,7 @@ extends Control
 ## 地图界面：八层妖塔的登山路径，每层选择一处节点前往
 
 const FLOOR_Y := [930.0, 824.0, 718.0, 612.0, 506.0, 400.0, 294.0, 188.0]
-const FLOOR_X := [480.0, 760.0, 1090.0, 1340.0, 1120.0, 820.0, 560.0, 960.0]
+const FLOOR_X := [480.0, 760.0, 1060.0, 1400.0, 1080.0, 820.0, 540.0, 960.0]
 const NODE_GAP := 124.0
 const NODE_R := 44.0
 
@@ -52,6 +52,16 @@ func _build_nodes() -> void:
 			elif f == G.floor_no:
 				state = "current"
 			_nodes.append({"kind": kinds[i], "floor": f, "pos": Vector2(cx + off, cy), "state": state})
+	# 标注冲突检测：若正下方 88px 内另有节点，则名称放到节点上方
+	for nd in _nodes:
+		var up := false
+		for o in _nodes:
+			if o == nd:
+				continue
+			var dy: float = o["pos"].y - nd["pos"].y
+			if dy > 0.0 and dy < 88.0 and absf(o["pos"].x - nd["pos"].x) < 78.0:
+				up = true
+		nd["label_up"] = up
 
 
 func _process(delta: float) -> void:
@@ -65,16 +75,29 @@ func _draw() -> void:
 		var a := Vector2(FLOOR_X[f], FLOOR_Y[f])
 		var b := Vector2(FLOOR_X[f + 1], FLOOR_Y[f + 1])
 		draw_dashed_line(a, b, Color(0.72, 0.45, 0.25, 0.5), 4.0, 14.0)
-	# 层号
+	# 当前层氛围带（横向柔和金带）
+	var cy: float = FLOOR_Y[G.floor_no - 1] if G.floor_no >= 1 and G.floor_no <= 8 else 930.0
+	var band_pulse := 0.5 + 0.5 * sin(_t * 1.6)
+	for i in 6:
+		var bh: float = 128.0 - i * 12.0
+		draw_rect(Rect2(0, cy - bh * 0.5, 1560, bh), Color(0.95, 0.74, 0.42, 0.012 + band_pulse * 0.008))
+	# 层号竖标：铜柱 + 铜钉 + 层名
 	for f in range(1, 9):
 		var passed: bool = f < G.floor_no
 		var cur: bool = f == G.floor_no
-		var c := Color("e8c56a") if cur else (Color(0.6, 0.55, 0.48, 0.55) if not passed else Color(0.55, 0.5, 0.42, 0.42))
-		var label := "第%d层" % f
-		UIKit.draw_text(self, label, Vector2(56, FLOOR_Y[f - 1] + 8), 26, c)
-		# 层名
-		UIKit.draw_text(self, G.floor_def(f)["name"], Vector2(150, FLOOR_Y[f - 1] + 8), 22, c.darkened(0.1))
-		draw_rect(Rect2(48, FLOOR_Y[f - 1] - 24, 6, 48), c.darkened(0.2))
+		var fy: float = FLOOR_Y[f - 1]
+		# 竖柱
+		draw_rect(Rect2(44, fy - 26, 6, 52), Color(0.12, 0.08, 0.06, 0.9))
+		draw_rect(Rect2(45, fy - 24, 2, 48), Color("c98a4a") if cur else Color(0.5, 0.34, 0.22, 0.7))
+		draw_rect(Rect2(40, fy - 3, 14, 6), Color("ffd98a") if cur else Color(0.46, 0.32, 0.2, 0.8))
+		var c: Color = Color("ffe2a0") if cur else (Color(0.74, 0.70, 0.62, 0.85) if not passed else Color(0.56, 0.5, 0.42, 0.8))
+		UIKit.draw_text(self, "第%d层" % f, Vector2(62, fy + 8), 26, c)
+		UIKit.draw_text(self, G.floor_def(f)["name"], Vector2(156, fy + 8), 22, c.darkened(0.08))
+		if cur:
+			# 当前层：层名右侧小菱形指示
+			var fx: float = 156.0 + UIKit.text_size(G.floor_def(f)["name"], 22).x + 14.0
+			draw_rect(Rect2(fx, fy - 5, 10, 10), Color("ffd98a"))
+			draw_rect(Rect2(fx + 3, fy - 2, 4, 4), Color("3a2416"))
 	# 节点
 	for nd in _nodes:
 		_draw_node(nd)
@@ -90,58 +113,102 @@ func _draw_node(nd: Dictionary) -> void:
 	var p: Vector2 = nd["pos"]
 	var state: String = nd["state"]
 	var kind: String = nd["kind"]
-	var hovered: bool = _hover == _key(nd) and state == "current"
+	var hovered: bool = _hover == _key(nd)
+	var radius: float = NODE_R + (5.0 if hovered else 0.0)
+	if state == "current" and hovered:
+		radius = NODE_R + 8.0
+	# 三态对比度：当前最亮，未到次之，已过带金印
 	var alpha := 1.0
+	var ring_col: Color = UIKit.C["copper"]
+	var ic_tint := Color(1, 1, 1, 1)
 	if state == "future":
-		alpha = 0.48
+		alpha = 0.92
+		ring_col = Color(0.62, 0.42, 0.26)
+		ic_tint = Color(0.86, 0.82, 0.76, 0.92)
 	elif state == "passed":
-		alpha = 0.34
+		alpha = 0.86
+		ring_col = Color(0.55, 0.42, 0.28)
+		ic_tint = Color(0.82, 0.74, 0.6, 0.8)
 	# 当前层光晕
+	var pulse := 0.5 + 0.5 * sin(_t * 3.2 + nd["floor"])
 	if state == "current":
-		var pulse := 0.5 + 0.5 * sin(_t * 3.2 + nd["floor"])
-		draw_circle(p, NODE_R + 14.0 + pulse * 8.0, Color(0.95, 0.72, 0.36, 0.10 + pulse * 0.10))
-		draw_arc(p, NODE_R + 4.0, 0, TAU, 40, Color(0.95, 0.8, 0.5, 0.55 + pulse * 0.35), 3.0)
+		draw_circle(p, radius + 10.0 + pulse * 8.0, Color(0.95, 0.72, 0.36, 0.10 + pulse * 0.10))
+		draw_circle(p, radius + 6.0, Color(0.95, 0.75, 0.42, 0.14))
+		draw_arc(p, radius + 4.0, 0, TAU, 44, Color(0.98, 0.84, 0.54, 0.55 + pulse * 0.3), 3.0)
+	elif hovered:
+		draw_circle(p, radius + 8.0, Color(0.95, 0.75, 0.45, 0.16))
 	# 底座
-	draw_circle(p + Vector2(0, 4), NODE_R + 4.0, Color(0.02, 0.015, 0.02, 0.55 * alpha + 0.2))
-	draw_circle(p, NODE_R, Color(0.05, 0.035, 0.04, alpha))
-	draw_arc(p, NODE_R, 0, TAU, 40, Color(0.11, 0.07, 0.06, alpha), 7.0)
-	var ring := Color("e09a55") if (hovered or state == "current") else UIKit.C["copper"]
-	draw_arc(p, NODE_R - 2.0, 0, TAU, 40, Color(ring.r, ring.g, ring.b, alpha), 5.0)
-	draw_circle(p, NODE_R - 8.0, Color(0.11, 0.08, 0.075, alpha))
-	draw_arc(p, NODE_R - 8.0, 0, TAU, 40, Color(0.32, 0.2, 0.13, alpha), 3.0)
+	draw_circle(p + Vector2(0, 4), radius + 4.0, Color(0.02, 0.015, 0.02, 0.6))
+	draw_circle(p, radius, Color(0.085, 0.062, 0.055, alpha))
+	draw_arc(p, radius, 0, TAU, 44, Color(0.10, 0.065, 0.05, alpha), 7.0)
+	var ring: Color = Color("ffcf7a") if (hovered or state == "current") else ring_col
+	draw_arc(p, radius - 2.0, 0, TAU, 44, Color(ring.r, ring.g, ring.b, alpha), 5.5 if (hovered or state == "current") else 4.5)
+	draw_circle(p, radius - 8.0, Color(0.16, 0.115, 0.095, alpha))
+	draw_arc(p, radius - 8.0, 0, TAU, 44, Color(0.42, 0.27, 0.16, alpha), 3.0)
 	# 图标
 	var ic_name: String = G.NODE_ICONS[kind]
 	var ic := UIKit.icon(ic_name)
-	if kind == "boss":
-		draw_texture_rect(ic, Rect2(p - Vector2(30, 30), Vector2(60, 60)), false, Color(1, 1, 1, alpha))
-	else:
-		draw_texture_rect(ic, Rect2(p - Vector2(26, 26), Vector2(52, 52)), false, Color(1, 1, 1, alpha))
-	# 已通过：金色对勾菱形
+	var isz: float = 60.0 if kind == "boss" else (58.0 if hovered else 56.0)
+	draw_texture_rect(ic, Rect2(p - Vector2(isz, isz) * 0.5, Vector2(isz, isz)), false, ic_tint)
+	# 已通过：金色“过”印 + 暗化遮罩
 	if state == "passed":
 		var cp := p + Vector2(30, -30)
-		draw_rect(Rect2(cp - Vector2(9, 9), Vector2(18, 18)), Color(0.5, 0.42, 0.28, 0.85))
+		draw_rect(Rect2(cp - Vector2(11, 11), Vector2(22, 22)), Color("2a1c12"))
+		draw_rect(Rect2(cp - Vector2(9, 9), Vector2(18, 18)), Color(0.85, 0.68, 0.38, 0.95))
 		UIKit.draw_text_c(self, "过", cp, 16, Color(0.16, 0.12, 0.08))
 	# 名称
 	var nm: String = G.NODE_NAMES[kind]
-	var ncol: Color = Color("ffe0a0") if state == "current" else Color(0.8, 0.76, 0.68, alpha + 0.15)
-	UIKit.draw_text_c(self, nm, p + Vector2(0, NODE_R + 22), 24, ncol)
-	# 悬停说明
+	var ncol: Color
+	if state == "current":
+		ncol = Color("ffe6a8")
+	elif state == "future":
+		ncol = Color(0.86, 0.82, 0.74, 0.95)
+	else:
+		ncol = Color(0.62, 0.56, 0.46, 0.95)
+	if hovered:
+		ncol = Color("fff0c0")
+	var label_up: bool = nd.get("label_up", false)
+	var ly: float = p.y - radius - 14.0 if label_up else p.y + radius + 24.0
+	if true or label_up or state == "passed":
+		# 名称底衬（保证叠在背景/邻近节点上也清晰）
+		var lw: float = UIKit.text_size(nm, 24).x
+		var bg_r := Rect2(p.x - lw * 0.5 - 8.0, ly - 14.0, lw + 16.0, 28.0)
+		draw_rect(bg_r, Color(0.05, 0.035, 0.04, 0.66))
+		draw_rect(Rect2(bg_r.position.x, bg_r.end.y - 2.0, bg_r.size.x, 2.0), Color(0.6, 0.4, 0.24, 0.42))
+	UIKit.draw_text_c(self, nm, Vector2(p.x, ly + 1.0), 24, ncol)
+	# 悬停说明：名称 + 描述
 	if hovered:
 		var desc: String = G.NODE_DESC[kind]
-		var w: float = UIKit.text_size(desc, 22).x + 44.0
-		var r := Rect2(p.x - w * 0.5, p.y - NODE_R - 62, w, 44)
-		UIKit.draw_panel(self, r, {"fill": UIKit.C["ink2"], "alpha": 0.95, "pad": 3, "corner": false})
-		UIKit.draw_text_c(self, desc, r.get_center(), 22, UIKit.C["text"])
+		var tw: float = UIKit.text_size(desc, 22).x
+		var nw: float = UIKit.text_size(nm, 26).x
+		var w: float = maxf(tw + 56.0, nw + 70.0)
+		var r := Rect2(clampf(p.x - w * 0.5, 20.0, 1900.0 - w), p.y - radius - 106.0, w, 92.0)
+		if r.position.y < 134.0:
+			r.position.y = p.y + radius + 46.0
+		draw_rect(Rect2(r.position + Vector2(5, 6), r.size), Color(0.01, 0.008, 0.01, 0.45))
+		UIKit.draw_panel(self, r, {"fill": Color("2a1b15"), "alpha": 0.98, "pad": 3, "corner": false})
+		draw_rect(Rect2(r.position.x + 12, r.position.y + 47, r.size.x - 24, 2), Color(0.75, 0.45, 0.26, 0.55))
+		draw_rect(Rect2(r.position.x + 12, r.position.y + 6, 8, 8), UIKit.C["copper_hi"])
+		UIKit.draw_text_c(self, nm, Vector2(r.position.x + w * 0.5, r.position.y + 26), 26, Color("ffe0a0"))
+		UIKit.draw_text_c(self, desc, Vector2(r.position.x + w * 0.5, r.position.y + 69), 22, UIKit.C["text"])
 
 
 func _key(nd: Dictionary) -> String:
-	return "%d_%s" % [nd["floor"], nd["kind"]]
+	return "%d_%d" % [int(nd["pos"].x), int(nd["pos"].y)]
 
 
 func _node_at(mp: Vector2) -> Dictionary:
+	# hover 用：任意节点
 	for nd in _nodes:
-		if nd["state"] == "current" and mp.distance_to(nd["pos"]) <= NODE_R + 8.0:
+		if mp.distance_to(nd["pos"]) <= NODE_R + 10.0:
 			return nd
+	return {}
+
+
+func _pickable_at(mp: Vector2) -> Dictionary:
+	var nd := _node_at(mp)
+	if not nd.is_empty() and nd["state"] == "current":
+		return nd
 	return {}
 
 
@@ -151,8 +218,10 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var nd := _node_at(event.position)
 		_hover = _key(nd) if not nd.is_empty() else ""
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if (not nd.is_empty() and nd["state"] == "current") else Control.CURSOR_ARROW
+		queue_redraw()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		var nd2 := _node_at(event.position)
+		var nd2 := _pickable_at(event.position)
 		if not nd2.is_empty():
 			pick_node(nd2["kind"])
 

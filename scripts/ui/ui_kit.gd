@@ -34,14 +34,7 @@ var _tex_cache: Dictionary = {}
 
 func _ready() -> void:
 	font = load("res://assets/fonts/pixel_font.fnt")
-	# 点阵字缺字时回退到系统宋体（无抗锯齿，保持像素感）
-	var fb := SystemFont.new()
-	fb.font_names = PackedStringArray(["SimSun", "NSimSun", "Microsoft YaHei"])
-	fb.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-	fb.hinting = TextServer.HINTING_NONE
-	fb.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
-	if font is FontFile:
-		font.fallbacks = [fb]
+	# 字库已覆盖 GB2312 全集（6985 字形），不再回退系统宋体，避免细字混排
 
 
 func col(key: String) -> Color:
@@ -156,7 +149,10 @@ func wrap_text(text: String, fsize: int, max_w: float) -> String:
 			line = ""
 			continue
 		var test := line + ch
-		if text_size(test, fsize).x > max_w and line != "":
+		# 避头点：句末标点不单独起新行
+		if ch in "。，、；：？！）》」』】…·.,;:?!)":
+			line = test
+		elif text_size(test, fsize).x > max_w and line != "":
 			out += line + "\n"
 			line = ch
 		else:
@@ -180,21 +176,44 @@ func draw_panel(ci: CanvasItem, rect: Rect2, opts: Dictionary = {}) -> void:
 	ci.draw_rect(rect, Color(dark.r, dark.g, dark.b, alpha))
 	var r1 := rect.grow(-pad)
 	ci.draw_rect(r1, border)
-	# 顶部/左侧高光，底部/右侧阴影
-	ci.draw_rect(Rect2(r1.position, Vector2(r1.size.x, 3)), hi)
-	ci.draw_rect(Rect2(r1.position, Vector2(3, r1.size.y)), hi.lerp(border, 0.4))
-	ci.draw_rect(Rect2(r1.position + Vector2(0, r1.size.y - 3), Vector2(r1.size.x, 3)), border.darkened(0.45))
-	ci.draw_rect(Rect2(r1.position + Vector2(r1.size.x - 3, 0), Vector2(3, r1.size.y)), border.darkened(0.45))
+	# 顶部/左侧高光，底部/右侧阴影（2px 细铜边）
+	ci.draw_rect(Rect2(r1.position, Vector2(r1.size.x, 2)), hi)
+	ci.draw_rect(Rect2(r1.position, Vector2(2, r1.size.y)), hi.lerp(border, 0.45))
+	ci.draw_rect(Rect2(r1.position + Vector2(0, r1.size.y - 3), Vector2(r1.size.x, 3)), border.darkened(0.5))
+	ci.draw_rect(Rect2(r1.position + Vector2(r1.size.x - 3, 0), Vector2(3, r1.size.y)), border.darkened(0.5))
 	var r2 := rect.grow(-(pad + 3))
 	ci.draw_rect(r2, dark)
-	ci.draw_rect(r2.grow(-3), f2)
-	if corner:
-		# 四角回纹铆钉
-		var s := 12
-		for cpos in [rect.position + Vector2(pad, pad), rect.position + Vector2(rect.size.x - pad - s, pad),
-				rect.position + Vector2(pad, rect.size.y - pad - s), rect.position + Vector2(rect.size.x - pad - s, rect.size.y - pad - s)]:
-			ci.draw_rect(Rect2(cpos, Vector2(s, s)), hi)
-			ci.draw_rect(Rect2(cpos + Vector2(3, 3), Vector2(s - 6, s - 6)), dark)
+	var rf := r2.grow(-3)
+	ci.draw_rect(rf, f2)
+	# 内层质感：顶部微亮 + 底部微暗（暗棕底层次）
+	ci.draw_rect(Rect2(rf.position, Vector2(rf.size.x, 2)), Color(1.0, 0.92, 0.8, 0.055 * alpha))
+	ci.draw_rect(Rect2(rf.position + Vector2(0, rf.size.y - 18), Vector2(rf.size.x, 18)), Color(0.0, 0.0, 0.0, 0.12 * alpha))
+	ci.draw_rect(Rect2(rf.position + Vector2(0, rf.size.y - 4), Vector2(rf.size.x, 4)), Color(0.0, 0.0, 0.0, 0.20 * alpha))
+	# 内细线
+	ci.draw_rect(Rect2(rf.position + Vector2(2, 2), rf.size - Vector2(4, 4)), Color(hi.r, hi.g, hi.b, 0.16 * alpha), false, 1.0)
+	if corner and rf.size.x > 60 and rf.size.y > 60:
+		# 四角角花：回纹 L 形双线 + 铆钉
+		var L := 16.0
+		var b := 4.0
+		var c_hi := Color(hi.r, hi.g, hi.b, alpha)
+		var c_mid := Color(border.r, border.g, border.b, alpha)
+		var c_in := Color(dark.r, dark.g, dark.b, alpha)
+		for cc in [[rf.position + Vector2(b, b), 1.0, 1.0],
+				[Vector2(rf.end.x - b, rf.position.y + b), -1.0, 1.0],
+				[Vector2(rf.position.x + b, rf.end.y - b), 1.0, -1.0],
+				[rf.end - Vector2(b, b), -1.0, -1.0]]:
+			var p: Vector2 = cc[0]
+			var sx: float = cc[1]
+			var sy: float = cc[2]
+			# 外 L
+			ci.draw_rect(Rect2(minf(p.x, p.x + sx * L), minf(p.y, p.y + sy * 2), L, 2), c_hi)
+			ci.draw_rect(Rect2(minf(p.x, p.x + sx * 2), minf(p.y, p.y + sy * L), 2, L), c_mid)
+			# 内 L（短）
+			ci.draw_rect(Rect2(minf(p.x + sx * 6, p.x + sx * (6 + L - 8)), minf(p.y + sy * 6, p.y + sy * 8), L - 8, 2), c_mid)
+			ci.draw_rect(Rect2(minf(p.x + sx * 6, p.x + sx * 8), minf(p.y + sy * 6, p.y + sy * (6 + L - 8)), 2, L - 8), c_mid)
+			# 铆钉
+			ci.draw_rect(Rect2(p.x - (0 if sx > 0 else 6), p.y - (0 if sy > 0 else 6), 6, 6), c_in)
+			ci.draw_rect(Rect2(p.x - (0 if sx > 0 else 6) + 1, p.y - (0 if sy > 0 else 6) + 1, 4, 4), c_hi)
 
 
 ## 像素进度条
@@ -242,9 +261,17 @@ func draw_screen_header(ci: CanvasItem, title: String, subtitle: String = "") ->
 	ci.draw_rect(Rect2(0, 0, 1920, 130), Color(0.04, 0.03, 0.04, 0.72))
 	ci.draw_rect(Rect2(0, 126, 1920, 3), C["copper_lo"])
 	ci.draw_rect(Rect2(0, 129, 1920, 3), C["ink3"])
-	draw_text_c(ci, title, Vector2(960, 64), 56, C["gold"])
+	draw_text_c(ci, title, Vector2(960, 56), 54, C["gold"])
 	if subtitle != "":
-		draw_text_c(ci, subtitle, Vector2(960, 112), 22, C["text_dim"])
+		draw_text_c(ci, subtitle, Vector2(960, 104), 22, C["text_dim"])
+		# 副标题两侧铜饰短线
+		var sw: float = text_size(subtitle, 22).x
+		var x0: float = 960.0 - sw * 0.5 - 30.0
+		var x1: float = 960.0 + sw * 0.5 + 30.0
+		ci.draw_rect(Rect2(x0 - 96, 103, 84, 2), Color(C["copper"].r, C["copper"].g, C["copper"].b, 0.75))
+		ci.draw_rect(Rect2(x1 + 12, 103, 84, 2), Color(C["copper"].r, C["copper"].g, C["copper"].b, 0.75))
+		ci.draw_rect(Rect2(x0 - 12, 99, 8, 8), C["copper_hi"])
+		ci.draw_rect(Rect2(x1 + 4, 99, 8, 8), C["copper_hi"])
 
 
 ## 全屏半透明暗幕 + 面板

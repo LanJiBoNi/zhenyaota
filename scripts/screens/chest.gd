@@ -30,25 +30,25 @@ func _ready() -> void:
 	_panel.fill = Color("221713")
 	add_child(_panel)
 
-	var tip := UIKit.mk_label("尘封已久的铜箱，锁扣上还留着一道旧符。", 28, UIKit.C["text"])
-	tip.position = Vector2(0, 56)
+	var tip := UIKit.mk_label("锁扣上压着一道旧符，隐约透出灵光。", 28, UIKit.C["text"])
+	tip.position = Vector2(0, 52)
 	tip.size = Vector2(1000, 40)
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_panel.add_child(tip)
 
 	_art = _ChestArt.new()
-	_art.position = Vector2(290, 120)
-	_art.size = Vector2(280, 230)
-	_art.scale = Vector2(1.45, 1.45)
+	_art.position = Vector2(285, 120)
+	_art.size = Vector2(430, 340)
 	_panel.add_child(_art)
+	_art.set_meta("opened", false)
 
-	_open_btn = UIKit.make_button("开启宝箱", Vector2(360, 86), 34, "gold")
-	_open_btn.position = Vector2(320, 470)
+	_open_btn = UIKit.make_button("开启宝箱", Vector2(380, 86), 34, "gold")
+	_open_btn.position = Vector2(310, 492)
 	_open_btn.pressed.connect(_on_open)
 	_panel.add_child(_open_btn)
 
-	_leave_btn = UIKit.make_button("不开了，转身离开", Vector2(340, 66), 24, "dark")
-	_leave_btn.position = Vector2(330, 584)
+	_leave_btn = UIKit.make_button("不开了，转身离开", Vector2(300, 60), 24, "dark")
+	_leave_btn.position = Vector2(350, 606)
 	_leave_btn.pressed.connect(_leave_now)
 	_panel.add_child(_leave_btn)
 	queue_redraw()
@@ -92,42 +92,47 @@ func _leave_now() -> void:
 
 
 func _draw() -> void:
-	UIKit.draw_screen_header(self, "宝箱", "尘封已久的铜箱，锁扣上还留着一道旧符")
+	UIKit.draw_screen_header(self, "宝箱", "第 %d 层 · 尘封遗物" % G.floor_no)
 
 
 class _ChestArt extends Control:
+	var _t := 0.0
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
 	func _draw() -> void:
-		var t := Time.get_ticks_msec() / 1000.0
 		var cx := size.x * 0.5
-		# 光晕
-		var pulse := 0.5 + 0.5 * sin(t * 2.2)
-		draw_circle(Vector2(cx, 130), 110.0, Color(0.95, 0.72, 0.36, 0.05 + pulse * 0.05))
-		# 铜箱（像素块拼装）
-		var base_y := 96.0
-		draw_rect(Rect2(cx - 92, base_y + 34, 184, 96), Color("24160f"))
-		draw_rect(Rect2(cx - 86, base_y + 40, 172, 84), Color("7a4423"))
-		draw_rect(Rect2(cx - 86, base_y + 40, 172, 8), Color("c07a3e"))
-		draw_rect(Rect2(cx - 86, base_y + 112, 172, 12), Color("4a2816"))
-		# 箱盖
-		draw_rect(Rect2(cx - 98, base_y, 196, 44), Color("1d120e"))
-		draw_rect(Rect2(cx - 92, base_y + 6, 184, 32), Color("9a5a2c"))
-		draw_rect(Rect2(cx - 92, base_y + 6, 184, 8), Color("e0a050"))
-		draw_rect(Rect2(cx - 98, base_y + 38, 196, 8), Color("3a2014"))
-		# 铜箍
-		for bx in [cx - 70, cx + 46]:
-			draw_rect(Rect2(bx, base_y, 24, 136), Color("5a3218"))
-			draw_rect(Rect2(bx + 3, base_y + 4, 18, 6), Color("d08a48"))
-			draw_rect(Rect2(bx + 3, base_y + 46, 18, 78), Color("b5733c"))
-			draw_rect(Rect2(bx + 6, base_y + 54, 6, 62), Color("e0a050"))
-		# 锁扣
-		draw_rect(Rect2(cx - 20, base_y + 34, 40, 44), Color("2a1a12"))
-		draw_rect(Rect2(cx - 14, base_y + 40, 28, 32), Color("e0b04a"))
-		draw_rect(Rect2(cx - 6, base_y + 50, 12, 14), Color("3a2412"))
-		# 闪光
-		for k in 5:
-			var a := 0.5 + 0.5 * sin(t * 3.0 + k * 1.9)
-			var p := Vector2(cx - 80 + k * 40, base_y - 14 - (k % 2) * 12)
-			draw_rect(Rect2(p, Vector2(6, 6)), Color(1.0, 0.9, 0.6, a * 0.8))
+		var pulse := 0.5 + 0.5 * sin(_t * 2.2)
+		# 灵光（多层圆环柔光）
+		draw_circle(Vector2(cx, size.y * 0.5), 150.0 + pulse * 8.0, Color(0.95, 0.72, 0.36, 0.05 + pulse * 0.03))
+		draw_circle(Vector2(cx, size.y * 0.5), 118.0, Color(0.98, 0.80, 0.45, 0.06 + pulse * 0.05))
+		# 接地阴影
+		_ellipse(Vector2(cx, size.y - 26), Vector2(150, 22), Color(0.02, 0.015, 0.02, 0.62))
+		_ellipse(Vector2(cx, size.y - 26), Vector2(110, 13), Color(0.01, 0.008, 0.01, 0.55))
+		var tex := UIKit.tex("ui/chest_sprite.png")
+		if tex:
+			var tw: float = tex.get_width()
+			var th: float = tex.get_height()
+			var s: float = minf((size.x - 20.0) / tw, (size.y - 36.0) / th)
+			var w: float = tw * s
+			var h: float = th * s
+			var bob := sin(_t * 1.6) * 3.0
+			draw_texture_rect(tex, Rect2(cx - w * 0.5, size.y - 22.0 - h + bob, w, h), false)
+		# 星芒
+		for k in 4:
+			var a: float = 0.35 + 0.65 * maxf(0.0, sin(_t * 2.4 + k * 1.7))
+			var p := Vector2(cx - 130 + k * 86, 34 + (k % 2) * 30)
+			var r: float = 4.0 + 3.0 * a
+			draw_rect(Rect2(p.x - r, p.y - 1.5, r * 2, 3), Color(1.0, 0.92, 0.66, a))
+			draw_rect(Rect2(p.x - 1.5, p.y - r, 3, r * 2), Color(1.0, 0.92, 0.66, a))
+	func _ellipse(c: Vector2, rad: Vector2, col: Color) -> void:
+		var pts := PackedVector2Array()
+		for i in 24:
+			var a := TAU * i / 24.0
+			pts.append(c + Vector2(cos(a) * rad.x, sin(a) * rad.y))
+		draw_colored_polygon(pts, col)
 
 
 class _RewardList extends Control:
@@ -146,7 +151,7 @@ class _RewardList extends Control:
 			UIKit.draw_text(self, relic["desc"], Vector2(238, y + 48), 22, UIKit.C["text_dim"])
 			y += 108.0
 		if not card.is_empty():
-			draw_texture_rect(UIKit.icon("ic_talisman"), Rect2(170, y - 26, 48, 48), false)
+			draw_texture_rect(UIKit.icon("ic_card"), Rect2(170, y - 26, 48, 48), false)
 			UIKit.draw_text(self, "卡牌「%s」" % card["name"], Vector2(238, y + 12), 34, UIKit.C["text"])
 			UIKit.draw_text(self, "已收入牌组", Vector2(238, y + 48), 22, UIKit.C["text_dim"])
 

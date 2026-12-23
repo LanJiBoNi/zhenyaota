@@ -24,12 +24,12 @@ func _ready() -> void:
 	add_child(dim)
 
 	_panel = PanelBox.new()
-	_panel.position = Vector2(400, 210)
-	_panel.size = Vector2(1120, 700)
+	_panel.position = Vector2(400, 236)
+	_panel.size = Vector2(1120, 636)
 	_panel.fill = Color("221713")
 	add_child(_panel)
 
-	var tip := UIKit.mk_label("塔中静室，烛火摇影，可暂歇一时。", 30, UIKit.C["text"])
+	var tip := UIKit.mk_label("烛火摇影，云床尚温，可暂歇一时。", 30, UIKit.C["text"])
 	tip.position = Vector2(0, 52)
 	tip.size = Vector2(1120, 44)
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -45,7 +45,7 @@ func _ready() -> void:
 	var o1 := _BigOpt.new()
 	o1.title = "调息"
 	o1.desc = "回复 30%% 气血（+%d）" % mini(heal_n, G.max_hp - G.hp)
-	o1.icon_name = "ic_pill"
+	o1.icon_name = "ic_r_pill"
 	o1.position = Vector2(150, 170)
 	o1.size = Vector2(380, 260)
 	o1.pressed.connect(_on_rest)
@@ -56,7 +56,7 @@ func _ready() -> void:
 	var o2 := _BigOpt.new()
 	o2.title = "淬炼"
 	o2.desc = "升级一张牌（可悟 %d 张）" % up_cnt
-	o2.icon_name = "ic_talisman"
+	o2.icon_name = "ic_forge"
 	o2.position = Vector2(590, 170)
 	o2.size = Vector2(380, 260)
 	o2.disabled = up_cnt == 0
@@ -65,7 +65,7 @@ func _ready() -> void:
 	_opts.append(o2)
 
 	var skip := UIKit.make_button("不歇了，离开洞府", Vector2(380, 72), 26, "dark")
-	skip.position = Vector2(370, 520)
+	skip.position = Vector2(370, 508)
 	skip.pressed.connect(_leave)
 	_panel.add_child(skip)
 	_skip_btn = skip
@@ -192,7 +192,7 @@ class _BigOpt extends Control:
 		var border: Color = UIKit.C["copper_hi"] if active else (UIKit.C["copper"] if not disabled else Color("3a3028"))
 		UIKit.draw_panel(self, Rect2(Vector2.ZERO, size), {"fill": fill, "border": border, "pad": 4, "alpha": 0.97})
 		var ic := UIKit.icon(icon_name)
-		draw_texture_rect(ic, Rect2(size.x * 0.5 - 40, 34, 80, 80), false, Color(1, 1, 1, 1.0 if not disabled else 0.4))
+		draw_texture_rect(ic, Rect2(size.x * 0.5 - 36, 30, 72, 72), false, Color(1, 1, 1, 1.0 if not disabled else 0.4))
 		UIKit.draw_text_c(self, title, Vector2(size.x * 0.5, 156), 40, UIKit.C["gold"] if not disabled else Color("6a5e52"))
 		var wd: String = UIKit.wrap_text(desc, 22, 320.0)
 		var lines := wd.split("\n")

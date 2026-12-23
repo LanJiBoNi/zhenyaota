@@ -78,17 +78,25 @@ func _refresh() -> void:
 		var item: Dictionary = for_sale_cards[i]
 		var cv := CardView.new()
 		cv.set_entry({"id": item["id"], "up": false})
-		cv.position = Vector2(x0 + i * (CardView.W + 48.0), 216)
+		cv.position = Vector2(x0 + i * (CardView.W + 48.0), 240)
 		cv.price_text = str(item["price"])
 		cv.set_playable(not item["sold"])
 		cv.hovered.connect(_on_card_hover)
 		cv.clicked.connect(_on_card_clicked.bind(i))
 		_card_layer.add_child(cv)
 		if item["sold"]:
-			var sold := UIKit.mk_label("已售出", 30, UIKit.C["bad"])
-			sold.position = cv.position + Vector2(36, 96)
-			sold.z_index = 5
-			_card_layer.add_child(sold)
+			var veil := ColorRect.new()
+			veil.color = Color(0.04, 0.03, 0.03, 0.62)
+			veil.position = cv.position
+			veil.size = Vector2(CardView.W, CardView.H)
+			veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			veil.z_index = 4
+			_card_layer.add_child(veil)
+			var tag := _SoldTag.new()
+			tag.position = cv.position + Vector2(0, 86)
+			tag.size = Vector2(CardView.W, 56)
+			tag.z_index = 5
+			_card_layer.add_child(tag)
 	# 法宝 + 删牌服务
 	var rx := 300.0
 	for i in for_sale_relics.size():
@@ -105,8 +113,9 @@ func _refresh() -> void:
 		_relic_layer.add_child(item_view)
 	var sv := _ShopItem.new()
 	sv.kind = "remove"
+	sv.icon_name = "ic_cleanse"
 	sv.title = "净化牌组"
-	sv.desc = "从牌组中永久移除一张牌"
+	sv.desc = "永久移除一张牌，精简牌组"
 	sv.price = remove_price
 	sv.position = Vector2(rx + 2 * 440.0, 620)
 	sv.size = Vector2(400, 170)
@@ -200,8 +209,11 @@ func _leave() -> void:
 
 func _draw() -> void:
 	UIKit.draw_screen_header(self, "坊市", "以灵石换取机缘 · 每次经过只此一回")
-	UIKit.draw_text(self, "卡牌", Vector2(_card_x0 + 4, 192), 24, UIKit.C["text_dim"])
-	UIKit.draw_text(self, "法宝 · 服务", Vector2(304, 600), 24, UIKit.C["text_dim"])
+	# 列标题：铜色菱形 + 文字，与各自列左缘对齐
+	UIKit.draw_text(self, "卡牌", Vector2(_card_x0 - 4, 196), 24, UIKit.C["text_dim"])
+	draw_rect(Rect2(_card_x0 - 22, 180, 10, 10), UIKit.C["copper"])
+	UIKit.draw_text(self, "法宝 · 服务", Vector2(304, 604), 24, UIKit.C["text_dim"])
+	draw_rect(Rect2(286, 588, 10, 10), UIKit.C["copper"])
 	if _msg_t > 0.0:
 		UIKit.draw_text_c(self, _msg, Vector2(960, 900), 32, Color(1.0, 0.86, 0.5, minf(1.0, _msg_t * 2.0)))
 
@@ -220,6 +232,7 @@ class _ShopItem extends Control:
 	signal clicked
 	var kind := "relic"
 	var relic: Dictionary = {}
+	var icon_name := "ic_cleanse"
 	var title := ""
 	var desc := ""
 	var price := 0
@@ -245,13 +258,13 @@ class _ShopItem extends Control:
 			fill = Color("181412")
 		UIKit.draw_panel(self, Rect2(Vector2.ZERO, size), {"fill": fill, "border": UIKit.C["copper_hi"] if (_hover and affordable) else UIKit.C["copper"], "pad": 4, "alpha": 0.97})
 		if kind == "relic":
-			draw_texture_rect(UIKit.icon(relic["icon"]), Rect2(26, 30, 56, 56), false)
+			draw_texture_rect(UIKit.icon(relic["icon"]), Rect2(18, 24, 72, 72), false)
 		else:
-			draw_texture_rect(UIKit.icon("ic_talisman"), Rect2(26, 30, 56, 56), false)
+			draw_texture_rect(UIKit.icon(icon_name), Rect2(18, 24, 72, 72), false)
 		var tc: Color = UIKit.C["gold"] if not sold else Color("6a5e52")
 		UIKit.draw_text(self, title, Vector2(100, 62), 32, tc)
-		var wdesc: String = UIKit.wrap_text(desc, 20, 220.0)
-		var ly := 94.0
+		var wdesc: String = UIKit.wrap_text(desc, 20, 210.0)
+		var ly := 98.0
 		for ln in wdesc.split("\n").slice(0, 2):
 			UIKit.draw_text(self, ln, Vector2(100, ly), 20, UIKit.C["text_dim"] if not sold else Color("5a5048"))
 			ly += 24.0
@@ -261,3 +274,15 @@ class _ShopItem extends Control:
 		UIKit.draw_text(self, str(price), Vector2(px + 34, 50), 28, UIKit.C["gold"] if affordable else (Color("6a5e52") if sold else UIKit.C["bad"]))
 		if sold:
 			UIKit.draw_text(self, "已售出", Vector2(size.x - 120, 140), 24, UIKit.C["bad"])
+
+
+class _SoldTag extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		# 斜置铜牌“已售出”
+		var c := Vector2(size.x * 0.5, size.y * 0.5)
+		draw_rect(Rect2(0, c.y - 22, size.x, 44), Color(0.10, 0.07, 0.06, 0.94))
+		draw_rect(Rect2(0, c.y - 22, size.x, 3), UIKit.C["copper"])
+		draw_rect(Rect2(0, c.y + 19, size.x, 3), UIKit.C["copper"])
+		UIKit.draw_text_c(self, "已 售 出", c, 30, Color("d87a5a"))
