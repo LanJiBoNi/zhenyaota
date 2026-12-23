@@ -17,6 +17,7 @@ var price_text := ""
 var compact := false
 var hover_scale := true
 var spine := false        # 叠藏态：左侧竖排「书脊」名称条
+var cost_override := -1   # 运行时费用（天劫耗灵 +1 等）
 const SPINE_W := 38.0
 var _t := 0.0
 var _scale_tw: Tween
@@ -143,12 +144,16 @@ func _draw() -> void:
 	draw_rect(Rect2(header.position.x, header.end.y - 2, header.size.x, 2), edge.darkened(0.2))
 	var title: String = G.card_display_name(entry)
 	var tcol: Color = Color("f4dfae") if not entry.get("up", false) else Color("ffe9a0")
-	UIKit.draw_text_c(self, title, Vector2(W * 0.5, header.position.y + 15), 20, tcol)
+	var tfs := 20
+	# 名称过长时自动缩字号，避免顶到卡框
+	while tfs > 13 and UIKit.text_size(title, tfs).x > header.size.x - 14:
+		tfs -= 1
+	UIKit.draw_text_c(self, title, Vector2(W * 0.5, header.position.y + 15), tfs, tcol)
 
 	# ---- 卡面 ----
 	var art_rect := Rect2(12, 44, 144, 90)
 	draw_rect(art_rect.grow(3), UIKit.C["ink3"])
-	var art_path: String = "cards/card_%s.png" % cdef["art"]
+	var art_path: String = "cards/%s.png" % cdef["art"]
 	var tex: Texture2D = UIKit.tex(art_path)
 	draw_texture_rect(tex, art_rect, false)
 	draw_rect(art_rect, ecol.darkened(0.35), false, 2.0)
@@ -185,7 +190,7 @@ func _draw() -> void:
 		draw_rect(parch, Color(0.1, 0.07, 0.06, 0.35))
 
 	# ---- 费用徽章 ----
-	var cost := int(cdef["cost"])
+	var cost := int(cdef["cost"]) if cost_override < 0 else cost_override
 	var bc := Vector2(4, 4)
 	var bs := 36.0
 	var brect := Rect2(bc, Vector2(bs, bs))
@@ -218,29 +223,36 @@ func _draw() -> void:
 	# ---- 叠藏书脊：只露左侧竖排名称 + 费用角标 ----
 	if spine:
 		var sw := SPINE_W
-		var base := Color("150e0c") if playable else Color("120c0b")
+		# 外描边 + 卡体（左缘略亮，读作一叠卡的侧脊）
+		draw_rect(Rect2(-2, -2, sw + 4, H + 5), Color("070505"))
+		var base := Color("241814") if playable else Color("1a1310")
 		draw_rect(Rect2(0, 0, sw, H), base)
-		draw_rect(Rect2(sw - 2, 0, 2, H), edge)
-		draw_rect(Rect2(0, 0, sw, 2), edge.lightened(0.2))
-		draw_rect(Rect2(0, H - 2, sw, 2), edge.darkened(0.35))
+		draw_rect(Rect2(0, 0, 5, H), Color("32221b") if playable else Color("241a16"))
+		draw_rect(Rect2(0, 0, 2, H), Color("b8802f") if playable else Color("6b5334"))
+		draw_rect(Rect2(sw - 3, 0, 3, H), Color("4a3325"))
+		draw_rect(Rect2(sw - 1, 0, 1, H), edge)
+		draw_rect(Rect2(0, 0, sw, 2), Color("6d4a2c"))
+		draw_rect(Rect2(0, H - 2, sw, 2), Color("0a0706"))
 		# 顶部元素色块 + 费用
-		draw_rect(Rect2(2, 2, sw - 4, 28), ecol.darkened(0.42))
-		draw_rect(Rect2(2, 2, sw - 4, 2), ecol.lightened(0.2))
-		UIKit.draw_text_c(self, str(cost), Vector2(sw * 0.5, 16), 26, ecol.lightened(0.35) if playable else UIKit.C["text_dim"])
+		draw_rect(Rect2(3, 3, sw - 6, 27), ecol.darkened(0.5))
+		draw_rect(Rect2(3, 3, sw - 6, 2), ecol.lightened(0.24))
+		draw_rect(Rect2(3, 28, sw - 6, 1), ecol.darkened(0.62))
+		UIKit.draw_text_c(self, str(cost), Vector2(sw * 0.5, 17), 26, ecol.lightened(0.42) if playable else UIKit.C["text_dim"])
 		# 竖排名称
 		var nm: String = G.card_display_name(entry)
-		var ty2 := 52.0
-		var tcol2: Color = Color("f4dfae") if playable else Color("8d7b66")
+		var ty2 := 56.0
+		var tcol2: Color = Color("f7e6bd") if playable else Color("8d7b66")
 		for ch in nm:
-			if ty2 > H - 30:
+			if ty2 > H - 34:
 				break
-			UIKit.draw_text_c(self, ch, Vector2(sw * 0.5, ty2), 18, tcol2)
-			ty2 += 21.0
+			UIKit.draw_text_c(self, ch, Vector2(sw * 0.5, ty2), 19, tcol2)
+			ty2 += 22.0
 		# 稀有度细标
 		if rarity != "basic":
-			draw_rect(Rect2(sw * 0.5 - 4, H - 24, 8, 8), edge.lightened(0.15))
+			draw_rect(Rect2(sw * 0.5 - 5, H - 30, 10, 10), Color("1a110c"))
+			draw_rect(Rect2(sw * 0.5 - 5, H - 30, 10, 10), edge.lightened(0.15), false, 1.0)
 		# 底部元素细线（节奏感）
-		draw_rect(Rect2(4, H - 10, sw - 8, 3), ecol.darkened(0.15))
+		draw_rect(Rect2(5, H - 16, sw - 10, 3), ecol.darkened(0.12))
 		draw_rect(Rect2(0, H - 3, sw, 3), Color("0a0706"))
 
 

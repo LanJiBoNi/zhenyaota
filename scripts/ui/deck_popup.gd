@@ -5,11 +5,13 @@ extends Control
 signal picked(index)
 signal closed
 
-const COLS := 8
-const PAGE_SIZE := 24
+const COLS := 6
+const CARD_SCALE := 1.16
+const PAGE_SIZE := 12
 
 const SORTS := [["default", "默认"], ["cost", "费用"], ["type", "类型"], ["rarity", "稀有度"]]
 const FILTERS := [["all", "全部"], ["attack", "攻击"], ["skill", "技能"], ["cultivate", "修行"]]
+const SCHOOL_CHIPS := [["all", "全流派"], ["sword", "剑气"], ["guard", "护盾"], ["dot", "毒灼"], ["wu", "五行"], ["draw", "抽牌"]]
 
 var entries: Array = []
 var title_text := "牌组"
@@ -19,6 +21,7 @@ var subtitle := ""
 var page := 0
 var sort_key := "default"
 var filter_key := "all"
+var school_key := "all"
 var _indices: Array = []
 var _cards: Array = []
 var _ui: Control
@@ -55,6 +58,8 @@ func _collect() -> void:
 			continue
 		var cdef: Dictionary = G.card_def(e["id"])
 		if filter_key != "all" and cdef["type"] != filter_key:
+			continue
+		if school_key != "all" and str(cdef.get("school", "wu")) != school_key:
 			continue
 		arr.append(i)
 	var self_ref := self
@@ -107,9 +112,9 @@ func _rebuild() -> void:
 	var pages: int = maxi(1, int(ceil(float(_indices.size()) / PAGE_SIZE)))
 	page = clampi(page, 0, pages - 1)
 	var start := page * PAGE_SIZE
-	var grid_w: float = COLS * CardView.W + (COLS - 1) * 16.0
+	var grid_w: float = COLS * CardView.W * CARD_SCALE + (COLS - 1) * 18.0
 	var x0: float = (1920.0 - grid_w) * 0.5
-	var y0 := 180.0
+	var y0 := 210.0
 	for k in PAGE_SIZE:
 		var gi := start + k
 		if gi >= _indices.size():
@@ -120,7 +125,8 @@ func _rebuild() -> void:
 		cv.hover_scale = false
 		if selectable and filter_upgradable and entries[real_idx].get("up", false):
 			cv.set_playable(false)
-		cv.position = Vector2(x0 + (k % COLS) * (CardView.W + 16.0), y0 + (k / COLS) * (CardView.H + 14.0))
+		cv.scale = Vector2(CARD_SCALE, CARD_SCALE)
+		cv.position = Vector2(x0 + (k % COLS) * (CardView.W * CARD_SCALE + 18.0), y0 + (k / COLS) * (CardView.H * CARD_SCALE + 14.0))
 		cv.clicked.connect(_on_card_clicked.bind(real_idx))
 		cv.hovered.connect(_on_hover)
 		_ui.add_child(cv)
@@ -157,6 +163,21 @@ func _rebuild() -> void:
 				_rebuild())
 		_ui.add_child(chip2)
 		fx += 108.0
+	# 流派筛选（第二行）
+	var scx := x0 + 60.0
+	for it in SCHOOL_CHIPS:
+		var chip3 := _Chip.new()
+		chip3.text = it[1]
+		chip3.active = school_key == it[0]
+		chip3.position = Vector2(scx, 162)
+		chip3.size = Vector2(92, 34)
+		chip3.toggled.connect(func():
+			if school_key != it[0]:
+				school_key = it[0]
+				page = 0
+				_rebuild())
+		_ui.add_child(chip3)
+		scx += 98.0
 	# 翻页
 	if pages > 1:
 		var prev_b := UIKit.make_button("上一页", Vector2(200, 62), 26, "dark")
@@ -214,14 +235,15 @@ func _draw() -> void:
 		sub_line = subtitle
 	else:
 		sub_line = "共 %d 张牌" % entries.size()
-	if filter_key != "all" or filter_upgradable:
+	if filter_key != "all" or school_key != "all" or filter_upgradable:
 		sub_line += "  ·  当前显示 %d 张" % _indices.size()
 	UIKit.draw_text_c(self, sub_line, Vector2(960, 92), 24, UIKit.C["text_dim"])
 	# 芯片行说明
-	var grid_w: float = COLS * CardView.W + (COLS - 1) * 16.0
+	var grid_w: float = COLS * CardView.W * CARD_SCALE + (COLS - 1) * 18.0
 	var x0: float = (1920.0 - grid_w) * 0.5
 	UIKit.draw_text(self, "排序", Vector2(x0, 148), 22, UIKit.C["text_dim"])
 	UIKit.draw_text(self, "筛选", Vector2(x0 + grid_w - 60.0 - FILTERS.size() * 108.0 - 54.0, 148), 22, UIKit.C["text_dim"])
+	UIKit.draw_text(self, "流派", Vector2(x0, 176), 22, UIKit.C["text_dim"])
 	# 底部分隔线
 	draw_rect(Rect2(x0, 954, grid_w, 2), Color(0.78, 0.45, 0.24, 0.35))
 

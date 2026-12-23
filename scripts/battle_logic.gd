@@ -16,6 +16,17 @@ var enemy_phase := 1
 var enemy_name := ""
 var enemy_element := "none"
 var enemy_rank := "normal"
+## S4 机制
+var enemy_mech: Array = []
+var enemy_thorns := 0
+var affix_id := ""
+var minion_hp := 0
+var minion_max := 0
+var minion_dmg := 0
+var minion_name := ""
+var taunt := 0
+var stealth := 0
+var cleanse_timer := 0
 
 var hp := 0
 var max_hp := 0
@@ -66,11 +77,32 @@ func setup(deck: Array, p_hp: int, p_max_hp: int, p_energy_max: int, p_relics: A
 	enemy_status = {"burn": 0, "poison": 0, "break": 0, "weak": 0, "strength": 0}
 	enemy_move_idx = 0
 	enemy_phase = 1
+	# ---- S4：机制标签 / 精英词缀 ----
+	enemy_mech = enemy_def.get("mech", []).duplicate()
+	enemy_thorns = 0
+	minion_hp = 0
+	minion_max = 0
+	minion_dmg = 0
+	minion_name = ""
+	taunt = 0
+	stealth = 0
+	cleanse_timer = 0
+	affix_id = ""
+	if enemy_rank == "elite":
+		affix_id = G.pending_affix
+		if affix_id == "":
+			affix_id = ["rage", "thorn", "armor"][rng.randi() % 3]
+	if affix_id == "armor":
+		enemy_block = 10
+	elif affix_id == "thorn":
+		enemy_thorns = 3
+	if G.asc >= 9:
+		enemy_block += 8
 	hp = p_hp
 	max_hp = p_max_hp
 	block = 0
 	base_setup_energy(p_energy_max)
-	status = {"burn": 0, "poison": 0, "break": 0, "weak": 0, "strength": 0}
+	status = {"burn": 0, "poison": 0, "break": 0, "weak": 0, "strength": 0, "thorns": 0, "elem_boost": 0}
 	relics = p_relics.duplicate()
 	draw_pile = []
 	for c in deck:
@@ -122,7 +154,7 @@ func begin() -> Array:
 	stamina = stamina_max
 	ev.append({"type": "energy", "amount": energy})
 	ev.append({"type": "stamina", "amount": stamina})
-	for i in 5:
+	for i in draw_per_turn():
 		_draw_one(ev)
 	ev.append({"type": "info", "text": "战斗开始"})
 	return ev
@@ -167,28 +199,40 @@ func player_damage_from_enemy(base: int) -> int:
 	return int(floor(d))
 
 func calc_player_damage(base: int, elem: String, st_enemy: Dictionary) -> Dictionary:
-	## 返回 {dmg, crit(克制), broken}
+	## 返回 {dmg, crit(克制), broken, boost, absorb}
 	var v := float(base + int(status.get("strength", 0)) + _relic_sum("attack_flat"))
 	v += float(_pas_bonus)
 	_pas_bonus = 0
 	if int(status.get("weak", 0)) > 0:
 		v *= 0.75
+	var boost := false
+	if int(status.get("elem_boost", 0)) > 0:
+		v *= 1.5
+		boost = true
+	# 五行吸收：同元素伤害被吞
+	if elem != "none" and elem == enemy_element and enemy_mech.has("elem_absorb"):
+		return {"dmg": int(floor(v)), "crit": false, "broken": false, "boost": boost, "absorb": true}
 	var crit: bool = elem != "none" and str(G.ELEMENT_BEATS.get(elem, "")) == enemy_element
 	if crit:
 		v *= 1.5
+	if enemy_mech.has("elem_resist") and elem != "none" and elem == str(G.ELEMENT_BEATS.get(enemy_element, "")):
+		v *= 0.5
 	if int(enemy_status.get("break", 0)) > 0:
 		v *= 1.5
-	return {"dmg": int(floor(v)), "crit": crit, "broken": int(enemy_status.get("break", 0)) > 0}
+	return {"dmg": int(floor(v)), "crit": crit, "broken": int(enemy_status.get("break", 0)) > 0, "boost": boost, "absorb": false}
 
 
 # ---- 出牌 ----
 func can_play(idx: int) -> bool:
 	if over or ended or idx < 0 or idx >= hand.size():
 		return false
-	return int(hand[idx]["cost"]) <= energy and stamina > 0
+	return card_cost_now(hand[idx]) <= energy and stamina > 0
 
 func card_cost_now(card: Dictionary) -> int:
-	return int(G.card_def(card["id"])["cost"])
+	return int(G.card_def(card["id"])["cost"]) + G.asc_cost_penalty()
+
+func draw_per_turn() -> int:
+	return maxi(1, 5 - G.asc_hand_penalty())
 
 func play_card(idx: int) -> Array:
 	var ev: Array = []
@@ -196,7 +240,10 @@ func play_card(idx: int) -> Array:
 		return ev
 	var card: Dictionary = hand[idx]
 	var cdef: Dictionary = G.card_def(card["id"])
-	var cost := int(cdef["cost"])
+	if taunt > 0 and str(cdef["type"]) != "attack":
+		hp = maxi(0, hp - 3)
+		ev.append({"type": "thorns", "target": "player", "amount": 3, "taunt": true})
+	var cost := card_cost_now(card)
 	energy -= cost
 	stamina -= 1
 	ev.append({"type": "energy", "amount": -cost})
@@ -236,6 +283,13 @@ func _apply_effect(e: Dictionary, elem: String, ev: Array) -> void:
 			var hits := int(e.get("hits", 1))
 			for i in hits:
 				var r := calc_player_damage(int(e["value"]), elem, enemy_status)
+				if bool(r.get("absorb", false)):
+					var hb := mini(enemy_max_hp, enemy_hp + int(r["dmg"]))
+					ev.append({"type": "absorb", "amount": hb - enemy_hp})
+					enemy_hp = hb
+					continue
+				if bool(r.get("boost", false)):
+					status["elem_boost"] = 0
 				var dealt := _deal_to_enemy(r["dmg"], ev, r["crit"], r["broken"])
 				ev.append({"type": "hit", "target": "enemy", "amount": dealt["hp"], "blocked": dealt["blocked"], "crit": r["crit"], "broken": r["broken"]})
 				if _pas_break > 0:
@@ -265,6 +319,22 @@ func _apply_effect(e: Dictionary, elem: String, ev: Array) -> void:
 			_add_status(enemy_status, e["status"], int(e["value"]), ev, "enemy")
 		"apply_self":
 			_add_status(status, e["status"], int(e["value"]), ev, "player")
+		"discard":
+			var dn := 0
+			for i in int(e["value"]):
+				if hand.is_empty():
+					break
+				var k2 := rng.randi() % hand.size()
+				discard_pile.append(hand[k2])
+				hand.remove_at(k2)
+				dn += 1
+			if dn > 0:
+				ev.append({"type": "discard", "amount": dn})
+		"energy_max":
+			energy_max += int(e["value"])
+			energy += int(e["value"])
+			ev.append({"type": "energy", "amount": int(e["value"])})
+			ev.append({"type": "info", "text": "灵力上限 +%d" % int(e["value"])})
 
 # ---- 武器 ----
 func can_use_weapon(idx: int) -> bool:
@@ -317,12 +387,32 @@ func _add_status(st: Dictionary, key: String, val: int, ev: Array, target: Strin
 
 func _deal_to_enemy(raw: int, ev: Array, crit: bool, broken: bool) -> Dictionary:
 	var dmg := raw
+	# 隐匿：闪掉下一次攻击
+	if stealth > 0:
+		stealth -= 1
+		ev.append({"type": "info", "text": "妖物隐匿 · 攻势落空"})
+		return {"hp": 0, "blocked": 0}
+	# 护甲吸收：带甲时受伤减半
+	if enemy_block > 0 and enemy_mech.has("armor_absorb"):
+		dmg = int(floor(float(dmg) * 0.5))
+	# 妖仆挡刀：先吃伤害
+	if minion_hp > 0 and dmg > 0:
+		var k := mini(minion_hp, dmg)
+		minion_hp -= k
+		dmg -= k
+		ev.append({"type": "minion_hit", "amount": k, "hp": minion_hp})
+		if minion_hp <= 0:
+			ev.append({"type": "info", "text": "%s 已碎" % minion_name})
 	var blocked := 0
-	if enemy_block > 0:
+	if enemy_block > 0 and dmg > 0:
 		blocked = mini(enemy_block, dmg)
 		enemy_block -= blocked
 		dmg -= blocked
 	enemy_hp = maxi(0, enemy_hp - dmg)
+	# 荆棘反伤：玩家掉血（无视护盾）
+	if dmg > 0 and enemy_thorns > 0:
+		hp = maxi(0, hp - enemy_thorns)
+		ev.append({"type": "thorns", "target": "player", "amount": enemy_thorns})
 	return {"hp": dmg, "blocked": blocked}
 
 func _draw_one(ev: Array) -> void:
@@ -371,6 +461,10 @@ func end_turn() -> Array:
 	_decay(status, "weak", ev, "player")
 	# ---- 敌方回合 ----
 	enemy_block = 0
+	if affix_id == "armor":
+		enemy_block += 5
+	if taunt > 0:
+		taunt -= 1
 	var mv: Dictionary = enemy_def["moves"][enemy_move_idx % enemy_def["moves"].size()]
 	ev.append({"type": "enemy_move", "name": mv["name"], "kind": mv["kind"]})
 	_enemy_act(mv, ev)
@@ -380,6 +474,36 @@ func end_turn() -> Array:
 		won = false
 		ev.append({"type": "death", "target": "player"})
 		return ev
+	# ---- S4：妖仆行动 / 狂暴 / 净化 ----
+	if minion_hp > 0 and minion_dmg > 0:
+		var md := minion_dmg
+		var mb := 0
+		if block > 0:
+			mb = mini(block, md)
+			block -= mb
+			md -= mb
+		if md > 0:
+			hp = maxi(0, hp - md)
+		ev.append({"type": "hit", "target": "player", "amount": md, "blocked": mb, "crit": false, "broken": false})
+		if hp <= 0:
+			over = true
+			won = false
+			ev.append({"type": "death", "target": "player"})
+			return ev
+	if enemy_mech.has("enrage"):
+		_add_status(enemy_status, "strength", 1, ev, "enemy")
+	if affix_id == "rage":
+		_add_status(enemy_status, "strength", 1, ev, "enemy")
+	if enemy_mech.has("cleanse"):
+		cleanse_timer += 1
+		if cleanse_timer % 2 == 0:
+			var had := false
+			for k in ["burn", "poison", "weak", "break"]:
+				if int(enemy_status.get(k, 0)) > 0:
+					enemy_status[k] = 0
+					had = true
+			if had:
+				ev.append({"type": "cleanse", "text": "%s 净化了自身" % enemy_name})
 	_check_phase2(ev)
 	_decay(enemy_status, "break", ev, "enemy")
 	_decay(enemy_status, "weak", ev, "enemy")
@@ -398,7 +522,7 @@ func start_player_turn(ev: Array) -> void:
 	ev.append({"type": "new_turn", "turn": turn})
 	ev.append({"type": "stamina", "amount": stamina})
 	ev.append({"type": "energy", "amount": energy})
-	for i in 5:
+	for i in draw_per_turn():
 		_draw_one(ev)
 	ended = false
 
@@ -420,6 +544,14 @@ func _decay(st: Dictionary, key: String, ev: Array, target: String) -> void:
 		ev.append({"type": "status_decay", "target": target, "status": key, "value": int(st[key])})
 
 func _enemy_act(mv: Dictionary, ev: Array) -> void:
+	# ---- S4：召唤妖仆 ----
+	if str(mv.get("kind", "")) == "summon" and mv.has("summon"):
+		var sm: Dictionary = mv["summon"]
+		minion_name = str(sm.get("name", "妖仆"))
+		minion_max = int(sm.get("hp", 20))
+		minion_hp = minion_max
+		minion_dmg = int(sm.get("dmg", 4))
+		ev.append({"type": "summon", "name": minion_name, "hp": minion_hp, "dmg": minion_dmg})
 	var hits := int(mv.get("hits", 1))
 	var base_dmg := int(mv.get("dmg", 0))
 	if base_dmg > 0:
@@ -432,6 +564,11 @@ func _enemy_act(mv: Dictionary, ev: Array) -> void:
 				d -= blocked
 			hp = maxi(0, hp - d)
 			ev.append({"type": "hit", "target": "player", "amount": d, "blocked": blocked, "crit": false, "broken": false})
+			# 玩家荆棘：护盾反击
+			var pt := int(status.get("thorns", 0))
+			if pt > 0:
+				enemy_hp = maxi(0, enemy_hp - pt)
+				ev.append({"type": "thorns", "target": "enemy", "amount": pt})
 			if hp <= 0:
 				return
 	var blk := int(mv.get("block", 0))
@@ -444,13 +581,26 @@ func _enemy_act(mv: Dictionary, ev: Array) -> void:
 			_add_status(enemy_status, mv["status"], val, ev, "enemy")
 		else:
 			_add_status(status, mv["status"], val, ev, "player")
+	if int(mv.get("stealth", 0)) > 0:
+		stealth += int(mv["stealth"])
+		ev.append({"type": "info", "text": "%s 隐入暗处" % enemy_name})
+	if int(mv.get("taunt", 0)) > 0:
+		taunt = int(mv["taunt"])
+		ev.append({"type": "info", "text": "%s 发出嘲讽" % enemy_name})
 
 func _check_phase2(ev: Array) -> void:
 	if enemy_phase == 1 and enemy_def.has("phase2") and enemy_hp > 0 and float(enemy_hp) / float(enemy_max_hp) <= float(enemy_def["phase2"]["at"]):
 		enemy_phase = 2
-		var s := int(enemy_def["phase2"]["strength"])
+		var p2: Dictionary = enemy_def["phase2"]
+		var s := int(p2.get("strength", 0))
 		enemy_status["strength"] = int(enemy_status.get("strength", 0)) + s
-		ev.append({"type": "phase2", "text": enemy_def["phase2"]["text"], "amount": s})
+		if p2.has("thorns"):
+			enemy_thorns += int(p2["thorns"])
+		if p2.has("heal"):
+			var hh := mini(enemy_max_hp, enemy_hp + int(p2["heal"]))
+			ev.append({"type": "heal", "target": "enemy", "amount": hh - enemy_hp})
+			enemy_hp = hh
+		ev.append({"type": "phase2", "text": p2["text"], "amount": s})
 
 func _check_end(ev: Array) -> void:
 	if over:

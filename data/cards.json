@@ -1,135 +1,1037 @@
 {
-  "cards": [
+ "cards": [
+  {
+   "id": "zhan_yao",
+   "name": "斩妖剑",
+   "type": "attack",
+   "element": "metal",
+   "cost": 1,
+   "rarity": "basic",
+   "art": "art_slash",
+   "effects": [
     {
-      "id": "zhan_yao", "name": "斩妖剑", "type": "attack", "element": "metal", "cost": 1, "rarity": "basic", "art": "metal",
-      "effects": [{"kind": "damage", "value": 6}],
-      "up": {"damage": 3}
-    },
-    {
-      "id": "yu_qi", "name": "御气诀", "type": "skill", "element": "none", "cost": 1, "rarity": "basic", "art": "defend",
-      "effects": [{"kind": "block", "value": 5}],
-      "up": {"block": 3}
-    },
-    {
-      "id": "lie_huo", "name": "烈火符", "type": "attack", "element": "fire", "cost": 1, "rarity": "basic", "art": "fire",
-      "effects": [{"kind": "damage", "value": 5}, {"kind": "apply_enemy", "status": "burn", "value": 2}],
-      "up": {"damage": 2, "burn": 1}
-    },
-    {
-      "id": "qing_teng", "name": "青藤击", "type": "attack", "element": "wood", "cost": 1, "rarity": "basic", "art": "wood",
-      "effects": [{"kind": "damage", "value": 4}, {"kind": "apply_enemy", "status": "weak", "value": 1}],
-      "up": {"damage": 3, "weak": 1}
-    },
-    {
-      "id": "tie_bi", "name": "铁壁诀", "type": "skill", "element": "earth", "cost": 2, "rarity": "basic", "art": "earth",
-      "effects": [{"kind": "block", "value": 11}],
-      "up": {"block": 4}
-    },
-    {
-      "id": "ning_shen", "name": "凝神诀", "type": "cultivate", "element": "none", "cost": 0, "rarity": "basic", "art": "cultivate",
-      "effects": [{"kind": "draw", "value": 1}],
-      "up": {"draw": 1}
-    },
-    {
-      "id": "fei_jian", "name": "飞剑术", "type": "attack", "element": "metal", "cost": 1, "rarity": "common", "art": "metal",
-      "effects": [{"kind": "damage", "value": 8}],
-      "up": {"damage": 3}
-    },
-    {
-      "id": "po_jia", "name": "破甲刺", "type": "attack", "element": "metal", "cost": 1, "rarity": "common", "art": "weapon",
-      "effects": [{"kind": "damage", "value": 4}, {"kind": "apply_enemy", "status": "break", "value": 2}],
-      "up": {"damage": 3, "break": 1}
-    },
-    {
-      "id": "wan_jian", "name": "万剑归宗", "type": "attack", "element": "metal", "cost": 2, "rarity": "rare", "art": "metal",
-      "effects": [{"kind": "damage", "value": 6, "hits": 2}],
-      "up": {"damage": 2}
-    },
-    {
-      "id": "tie_jia", "name": "铁甲护体", "type": "skill", "element": "metal", "cost": 2, "rarity": "uncommon", "art": "defend",
-      "effects": [{"kind": "block", "value": 12}, {"kind": "apply_self", "status": "strength", "value": 1}],
-      "up": {"block": 4, "strength": 1}
-    },
-    {
-      "id": "hui_chun", "name": "回春术", "type": "cultivate", "element": "wood", "cost": 1, "rarity": "common", "art": "cultivate",
-      "effects": [{"kind": "heal", "value": 6}],
-      "up": {"heal": 3}
-    },
-    {
-      "id": "wan_mu", "name": "万木回春", "type": "cultivate", "element": "wood", "cost": 1, "rarity": "uncommon", "art": "cultivate",
-      "effects": [{"kind": "heal", "value": 4}, {"kind": "draw", "value": 1}],
-      "up": {"heal": 3, "draw": 1}
-    },
-    {
-      "id": "jing_ji", "name": "荆棘甲", "type": "skill", "element": "wood", "cost": 1, "rarity": "common", "art": "wood",
-      "effects": [{"kind": "block", "value": 5}, {"kind": "apply_enemy", "status": "poison", "value": 2}],
-      "up": {"block": 3, "poison": 1}
-    },
-    {
-      "id": "han_bing", "name": "寒冰诀", "type": "attack", "element": "water", "cost": 1, "rarity": "common", "art": "water",
-      "effects": [{"kind": "damage", "value": 5}, {"kind": "apply_enemy", "status": "weak", "value": 1}],
-      "up": {"damage": 3, "weak": 1}
-    },
-    {
-      "id": "bing_xin", "name": "冰心护体", "type": "skill", "element": "water", "cost": 1, "rarity": "common", "art": "defend",
-      "effects": [{"kind": "block", "value": 8}],
-      "up": {"block": 4}
-    },
-    {
-      "id": "chao_sheng", "name": "潮生诀", "type": "attack", "element": "water", "cost": 2, "rarity": "uncommon", "art": "water",
-      "effects": [{"kind": "damage", "value": 9}, {"kind": "apply_enemy", "status": "weak", "value": 2}],
-      "up": {"damage": 3, "weak": 1}
-    },
-    {
-      "id": "xuan_bing", "name": "玄冰刺", "type": "attack", "element": "water", "cost": 1, "rarity": "uncommon", "art": "water",
-      "effects": [{"kind": "damage", "value": 4, "hits": 2}],
-      "up": {"damage": 2}
-    },
-    {
-      "id": "tian_huo", "name": "天火诀", "type": "attack", "element": "fire", "cost": 2, "rarity": "uncommon", "art": "fire",
-      "effects": [{"kind": "damage", "value": 10}, {"kind": "apply_enemy", "status": "burn", "value": 3}],
-      "up": {"damage": 3, "burn": 1}
-    },
-    {
-      "id": "li_huo", "name": "离火护身", "type": "skill", "element": "fire", "cost": 1, "rarity": "common", "art": "fire",
-      "effects": [{"kind": "block", "value": 6}, {"kind": "apply_enemy", "status": "burn", "value": 2}],
-      "up": {"block": 3, "burn": 1}
-    },
-    {
-      "id": "bao_yan", "name": "爆炎术", "type": "attack", "element": "fire", "cost": 2, "rarity": "rare", "art": "fire",
-      "effects": [{"kind": "damage", "value": 13}],
-      "up": {"damage": 4}
-    },
-    {
-      "id": "luo_shi", "name": "落石术", "type": "attack", "element": "earth", "cost": 1, "rarity": "common", "art": "earth",
-      "effects": [{"kind": "damage", "value": 8}],
-      "up": {"damage": 3}
-    },
-    {
-      "id": "ju_shi", "name": "巨石护心", "type": "skill", "element": "earth", "cost": 2, "rarity": "uncommon", "art": "earth",
-      "effects": [{"kind": "block", "value": 15}],
-      "up": {"block": 5}
-    },
-    {
-      "id": "di_lie", "name": "地裂斩", "type": "attack", "element": "earth", "cost": 3, "rarity": "rare", "art": "earth",
-      "effects": [{"kind": "damage", "value": 18}, {"kind": "apply_enemy", "status": "break", "value": 2}],
-      "up": {"damage": 5, "break": 1}
-    },
-    {
-      "id": "ju_qi", "name": "聚气术", "type": "cultivate", "element": "none", "cost": 0, "rarity": "common", "art": "cultivate",
-      "effects": [{"kind": "energy", "value": 1}],
-      "up": {"energy": 1}
-    },
-    {
-      "id": "jian_yi", "name": "剑意通明", "type": "cultivate", "element": "metal", "cost": 1, "rarity": "uncommon", "art": "cultivate",
-      "effects": [{"kind": "draw", "value": 2}, {"kind": "apply_self", "status": "strength", "value": 1}],
-      "up": {"draw": 1, "strength": 1}
-    },
-    {
-      "id": "lian_ti", "name": "炼体术", "type": "cultivate", "element": "earth", "cost": 1, "rarity": "common", "art": "cultivate",
-      "effects": [{"kind": "heal", "value": 4}, {"kind": "block", "value": 4}],
-      "up": {"heal": 2, "block": 3}
+     "kind": "damage",
+     "value": 6
     }
-  ],
-  "starter_deck": ["zhan_yao", "zhan_yao", "zhan_yao", "zhan_yao", "yu_qi", "yu_qi", "yu_qi", "yu_qi", "lie_huo", "ning_shen"]
+   ],
+   "up": {
+    "damage": 3
+   },
+   "school": "sword"
+  },
+  {
+   "id": "yu_qi",
+   "name": "御气诀",
+   "type": "skill",
+   "element": "none",
+   "cost": 1,
+   "rarity": "basic",
+   "art": "art_guard",
+   "effects": [
+    {
+     "kind": "block",
+     "value": 5
+    }
+   ],
+   "up": {
+    "block": 3
+   },
+   "school": "guard"
+  },
+  {
+   "id": "lie_huo",
+   "name": "烈火符",
+   "type": "attack",
+   "element": "fire",
+   "cost": 1,
+   "rarity": "basic",
+   "art": "art_burn",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 5
+    },
+    {
+     "kind": "apply_enemy",
+     "status": "burn",
+     "value": 2
+    }
+   ],
+   "up": {
+    "damage": 2,
+    "burn": 1
+   },
+   "school": "dot"
+  },
+  {
+   "id": "qing_teng",
+   "name": "青藤击",
+   "type": "attack",
+   "element": "wood",
+   "cost": 1,
+   "rarity": "basic",
+   "art": "art_poison",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 4
+    },
+    {
+     "kind": "apply_enemy",
+     "status": "weak",
+     "value": 1
+    }
+   ],
+   "up": {
+    "damage": 3,
+    "weak": 1
+   },
+   "school": "dot"
+  },
+  {
+   "id": "tie_bi",
+   "name": "铁壁诀",
+   "type": "skill",
+   "element": "earth",
+   "cost": 2,
+   "rarity": "basic",
+   "art": "art_guard",
+   "effects": [
+    {
+     "kind": "block",
+     "value": 11
+    }
+   ],
+   "up": {
+    "block": 4
+   },
+   "school": "guard"
+  },
+  {
+   "id": "ning_shen",
+   "name": "凝神诀",
+   "type": "cultivate",
+   "element": "none",
+   "cost": 0,
+   "rarity": "basic",
+   "art": "art_meditate",
+   "effects": [
+    {
+     "kind": "draw",
+     "value": 1
+    }
+   ],
+   "up": {
+    "draw": 1
+   },
+   "school": "draw"
+  },
+  {
+   "id": "fei_jian",
+   "name": "飞剑术",
+   "type": "attack",
+   "element": "metal",
+   "cost": 1,
+   "rarity": "common",
+   "art": "art_rain",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 8
+    }
+   ],
+   "up": {
+    "damage": 3
+   },
+   "school": "sword"
+  },
+  {
+   "id": "po_jia",
+   "name": "破甲刺",
+   "type": "attack",
+   "element": "metal",
+   "cost": 1,
+   "rarity": "common",
+   "art": "art_bladebox",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 4
+    },
+    {
+     "kind": "apply_enemy",
+     "status": "break",
+     "value": 2
+    }
+   ],
+   "up": {
+    "damage": 3,
+    "break": 1
+   },
+   "school": "sword"
+  },
+  {
+   "id": "wan_jian",
+   "name": "万剑归宗",
+   "type": "attack",
+   "element": "metal",
+   "cost": 2,
+   "rarity": "rare",
+   "art": "art_rain",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 6,
+     "hits": 2
+    }
+   ],
+   "up": {
+    "damage": 2
+   },
+   "school": "sword"
+  },
+  {
+   "id": "tie_jia",
+   "name": "铁甲护体",
+   "type": "skill",
+   "element": "metal",
+   "cost": 2,
+   "rarity": "uncommon",
+   "art": "art_reflect",
+   "effects": [
+    {
+     "kind": "block",
+     "value": 12
+    },
+    {
+     "kind": "apply_self",
+     "status": "strength",
+     "value": 1
+    }
+   ],
+   "up": {
+    "block": 4,
+    "strength": 1
+   },
+   "school": "guard"
+  },
+  {
+   "id": "hui_chun",
+   "name": "回春术",
+   "type": "cultivate",
+   "element": "wood",
+   "cost": 1,
+   "rarity": "common",
+   "art": "art_meditate",
+   "effects": [
+    {
+     "kind": "heal",
+     "value": 6
+    }
+   ],
+   "up": {
+    "heal": 3
+   },
+   "school": "guard"
+  },
+  {
+   "id": "wan_mu",
+   "name": "万木回春",
+   "type": "cultivate",
+   "element": "wood",
+   "cost": 1,
+   "rarity": "uncommon",
+   "art": "art_meditate",
+   "effects": [
+    {
+     "kind": "heal",
+     "value": 4
+    },
+    {
+     "kind": "draw",
+     "value": 1
+    }
+   ],
+   "up": {
+    "heal": 3,
+    "draw": 1
+   },
+   "school": "dot"
+  },
+  {
+   "id": "jing_ji",
+   "name": "荆棘甲",
+   "type": "skill",
+   "element": "wood",
+   "cost": 1,
+   "rarity": "common",
+   "art": "art_thorn",
+   "effects": [
+    {
+     "kind": "block",
+     "value": 5
+    },
+    {
+     "kind": "apply_enemy",
+     "status": "poison",
+     "value": 2
+    }
+   ],
+   "up": {
+    "block": 3,
+    "poison": 1
+   },
+   "school": "guard"
+  },
+  {
+   "id": "han_bing",
+   "name": "寒冰诀",
+   "type": "attack",
+   "element": "water",
+   "cost": 1,
+   "rarity": "common",
+   "art": "art_charge",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 5
+    },
+    {
+     "kind": "apply_enemy",
+     "status": "weak",
+     "value": 1
+    }
+   ],
+   "up": {
+    "damage": 3,
+    "weak": 1
+   },
+   "school": "wu"
+  },
+  {
+   "id": "bing_xin",
+   "name": "冰心护体",
+   "type": "skill",
+   "element": "water",
+   "cost": 1,
+   "rarity": "common",
+   "art": "art_guard",
+   "effects": [
+    {
+     "kind": "block",
+     "value": 8
+    }
+   ],
+   "up": {
+    "block": 4
+   },
+   "school": "guard"
+  },
+  {
+   "id": "chao_sheng",
+   "name": "潮生诀",
+   "type": "attack",
+   "element": "water",
+   "cost": 2,
+   "rarity": "uncommon",
+   "art": "art_wuxing",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 9
+    },
+    {
+     "kind": "apply_enemy",
+     "status": "weak",
+     "value": 2
+    }
+   ],
+   "up": {
+    "damage": 3,
+    "weak": 1
+   },
+   "school": "wu"
+  },
+  {
+   "id": "xuan_bing",
+   "name": "玄冰刺",
+   "type": "attack",
+   "element": "water",
+   "cost": 1,
+   "rarity": "uncommon",
+   "art": "art_slash",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 4,
+     "hits": 2
+    }
+   ],
+   "up": {
+    "damage": 2
+   },
+   "school": "sword"
+  },
+  {
+   "id": "tian_huo",
+   "name": "天火诀",
+   "type": "attack",
+   "element": "fire",
+   "cost": 2,
+   "rarity": "uncommon",
+   "art": "art_burn",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 10
+    },
+    {
+     "kind": "apply_enemy",
+     "status": "burn",
+     "value": 3
+    }
+   ],
+   "up": {
+    "damage": 3,
+    "burn": 1
+   },
+   "school": "dot"
+  },
+  {
+   "id": "li_huo",
+   "name": "离火护身",
+   "type": "skill",
+   "element": "fire",
+   "cost": 1,
+   "rarity": "common",
+   "art": "art_burn",
+   "effects": [
+    {
+     "kind": "block",
+     "value": 6
+    },
+    {
+     "kind": "apply_enemy",
+     "status": "burn",
+     "value": 2
+    }
+   ],
+   "up": {
+    "block": 3,
+    "burn": 1
+   },
+   "school": "wu"
+  },
+  {
+   "id": "bao_yan",
+   "name": "爆炎术",
+   "type": "attack",
+   "element": "fire",
+   "cost": 2,
+   "rarity": "rare",
+   "art": "art_burn",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 13
+    }
+   ],
+   "up": {
+    "damage": 4
+   },
+   "school": "dot"
+  },
+  {
+   "id": "luo_shi",
+   "name": "落石术",
+   "type": "attack",
+   "element": "earth",
+   "cost": 1,
+   "rarity": "common",
+   "art": "art_wuxing",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 8
+    }
+   ],
+   "up": {
+    "damage": 3
+   },
+   "school": "wu"
+  },
+  {
+   "id": "ju_shi",
+   "name": "巨石护心",
+   "type": "skill",
+   "element": "earth",
+   "cost": 2,
+   "rarity": "uncommon",
+   "art": "art_reflect",
+   "effects": [
+    {
+     "kind": "block",
+     "value": 15
+    }
+   ],
+   "up": {
+    "block": 5
+   },
+   "school": "guard"
+  },
+  {
+   "id": "di_lie",
+   "name": "地裂斩",
+   "type": "attack",
+   "element": "earth",
+   "cost": 3,
+   "rarity": "rare",
+   "art": "art_wuxing",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 18
+    },
+    {
+     "kind": "apply_enemy",
+     "status": "break",
+     "value": 2
+    }
+   ],
+   "up": {
+    "damage": 5,
+    "break": 1
+   },
+   "school": "wu"
+  },
+  {
+   "id": "ju_qi",
+   "name": "聚气术",
+   "type": "cultivate",
+   "element": "none",
+   "cost": 0,
+   "rarity": "common",
+   "art": "art_meditate",
+   "effects": [
+    {
+     "kind": "energy",
+     "value": 1
+    }
+   ],
+   "up": {
+    "energy": 1
+   },
+   "school": "draw"
+  },
+  {
+   "id": "jian_yi",
+   "name": "剑意通明",
+   "type": "cultivate",
+   "element": "metal",
+   "cost": 1,
+   "rarity": "uncommon",
+   "art": "art_rain",
+   "effects": [
+    {
+     "kind": "draw",
+     "value": 2
+    },
+    {
+     "kind": "apply_self",
+     "status": "strength",
+     "value": 1
+    }
+   ],
+   "up": {
+    "draw": 1,
+    "strength": 1
+   },
+   "school": "sword"
+  },
+  {
+   "id": "lian_ti",
+   "name": "炼体术",
+   "type": "cultivate",
+   "element": "earth",
+   "cost": 1,
+   "rarity": "common",
+   "art": "art_charge",
+   "effects": [
+    {
+     "kind": "heal",
+     "value": 4
+    },
+    {
+     "kind": "block",
+     "value": 4
+    }
+   ],
+   "up": {
+    "heal": 2,
+    "block": 3
+   },
+   "school": "sword"
+  },
+  {
+   "id": "lian_zhan",
+   "name": "连斩",
+   "type": "attack",
+   "element": "metal",
+   "cost": 1,
+   "rarity": "common",
+   "school": "sword",
+   "art": "art_combo",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 4,
+     "hits": 2
+    }
+   ],
+   "up": {
+    "damage": 2
+   },
+   "desc": "连斩两下，每段都算一次连击。"
+  },
+  {
+   "id": "jian_qi_zhan",
+   "name": "剑气斩",
+   "type": "attack",
+   "element": "metal",
+   "cost": 0,
+   "rarity": "common",
+   "school": "sword",
+   "art": "art_slash",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 3
+    }
+   ],
+   "up": {
+    "damage": 2
+   },
+   "desc": "零费起手，用来续连击。"
+  },
+  {
+   "id": "jian_xin",
+   "name": "剑心通明",
+   "type": "cultivate",
+   "element": "none",
+   "cost": 1,
+   "rarity": "uncommon",
+   "school": "sword",
+   "art": "art_charge",
+   "effects": [
+    {
+     "kind": "apply_self",
+     "status": "strength",
+     "value": 2
+    }
+   ],
+   "up": {
+    "strength": 1
+   },
+   "desc": "本场战斗攻击 +2。"
+  },
+  {
+   "id": "zhui_feng",
+   "name": "追风剑",
+   "type": "attack",
+   "element": "metal",
+   "cost": 2,
+   "rarity": "uncommon",
+   "school": "sword",
+   "art": "art_bladebox",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 9
+    },
+    {
+     "kind": "draw",
+     "value": 1
+    }
+   ],
+   "up": {
+    "damage": 3
+   },
+   "desc": "斩出的同时再抽一张。"
+  },
+  {
+   "id": "duan_yue",
+   "name": "断岳剑",
+   "type": "attack",
+   "element": "metal",
+   "cost": 2,
+   "rarity": "rare",
+   "school": "sword",
+   "art": "art_slash",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 15
+    }
+   ],
+   "up": {
+    "damage": 5
+   },
+   "desc": "一剑断岳，纯伤害。"
+  },
+  {
+   "id": "fan_zhen",
+   "name": "反震诀",
+   "type": "skill",
+   "element": "earth",
+   "cost": 1,
+   "rarity": "common",
+   "school": "guard",
+   "art": "art_reflect",
+   "effects": [
+    {
+     "kind": "apply_self",
+     "status": "thorns",
+     "value": 3
+    }
+   ],
+   "up": {
+    "thorns": 2
+   },
+   "desc": "受击反伤 3，直到战斗结束。"
+  },
+  {
+   "id": "hu_ti",
+   "name": "护体罡气",
+   "type": "skill",
+   "element": "metal",
+   "cost": 2,
+   "rarity": "uncommon",
+   "school": "guard",
+   "art": "art_guard",
+   "effects": [
+    {
+     "kind": "block",
+     "value": 12
+    },
+    {
+     "kind": "apply_self",
+     "status": "thorns",
+     "value": 2
+    }
+   ],
+   "up": {
+    "block": 4,
+    "thorns": 1
+   },
+   "desc": "叠盾带刺，攻守一体。"
+  },
+  {
+   "id": "shou_xin",
+   "name": "守心",
+   "type": "skill",
+   "element": "none",
+   "cost": 0,
+   "rarity": "common",
+   "school": "guard",
+   "art": "art_guard",
+   "effects": [
+    {
+     "kind": "block",
+     "value": 4
+    },
+    {
+     "kind": "draw",
+     "value": 1
+    }
+   ],
+   "up": {
+    "block": 3
+   },
+   "desc": "守中带抽，稳一手。"
+  },
+  {
+   "id": "tie_zhang",
+   "name": "铁障诀",
+   "type": "skill",
+   "element": "earth",
+   "cost": 1,
+   "rarity": "common",
+   "school": "guard",
+   "art": "art_reflect",
+   "effects": [
+    {
+     "kind": "block",
+     "value": 9
+    }
+   ],
+   "up": {
+    "block": 3
+   },
+   "desc": "厚实的一层护盾。"
+  },
+  {
+   "id": "du_zhang",
+   "name": "毒瘴术",
+   "type": "skill",
+   "element": "wood",
+   "cost": 1,
+   "rarity": "common",
+   "school": "dot",
+   "art": "art_poison",
+   "effects": [
+    {
+     "kind": "apply_enemy",
+     "status": "poison",
+     "value": 4
+    }
+   ],
+   "up": {
+    "poison": 2
+   },
+   "desc": "中毒直接扣血，无视护盾。"
+  },
+  {
+   "id": "fu_gu",
+   "name": "腐骨散",
+   "type": "skill",
+   "element": "wood",
+   "cost": 1,
+   "rarity": "uncommon",
+   "school": "dot",
+   "art": "art_poison",
+   "effects": [
+    {
+     "kind": "apply_enemy",
+     "status": "poison",
+     "value": 3
+    },
+    {
+     "kind": "apply_enemy",
+     "status": "weak",
+     "value": 1
+    }
+   ],
+   "up": {
+    "poison": 2,
+    "weak": 1
+   },
+   "desc": "毒加虚弱，削它输出。"
+  },
+  {
+   "id": "yin_huo",
+   "name": "阴火",
+   "type": "attack",
+   "element": "fire",
+   "cost": 1,
+   "rarity": "common",
+   "school": "dot",
+   "art": "art_burn",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 3
+    },
+    {
+     "kind": "apply_enemy",
+     "status": "burn",
+     "value": 3
+    }
+   ],
+   "up": {
+    "damage": 2,
+    "burn": 1
+   },
+   "desc": "灼烧可叠加层数。"
+  },
+  {
+   "id": "liao_yuan",
+   "name": "燎原",
+   "type": "attack",
+   "element": "fire",
+   "cost": 2,
+   "rarity": "uncommon",
+   "school": "dot",
+   "art": "art_burn",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 7
+    },
+    {
+     "kind": "apply_enemy",
+     "status": "burn",
+     "value": 4
+    }
+   ],
+   "up": {
+    "damage": 2,
+    "burn": 2
+   },
+   "desc": "一火燎原，灼烧层数拉满。"
+  },
+  {
+   "id": "du_sha",
+   "name": "毒杀令",
+   "type": "attack",
+   "element": "wood",
+   "cost": 2,
+   "rarity": "rare",
+   "school": "dot",
+   "art": "art_poison",
+   "effects": [
+    {
+     "kind": "damage",
+     "value": 8
+    },
+    {
+     "kind": "apply_enemy",
+     "status": "poison",
+     "value": 5
+    }
+   ],
+   "up": {
+    "damage": 3,
+    "poison": 2
+   },
+   "desc": "伤与毒同时压上。"
+  },
+  {
+   "id": "wu_xing",
+   "name": "五行轮转",
+   "type": "cultivate",
+   "element": "none",
+   "cost": 1,
+   "rarity": "uncommon",
+   "school": "wu",
+   "art": "art_wuxing",
+   "effects": [
+    {
+     "kind": "draw",
+     "value": 1
+    },
+    {
+     "kind": "apply_self",
+     "status": "elem_boost",
+     "value": 1
+    }
+   ],
+   "up": {
+    "value": 1
+   },
+   "desc": "下张攻击 +50%，凑相克更狠。"
+  },
+  {
+   "id": "xiang_sheng",
+   "name": "相生诀",
+   "type": "cultivate",
+   "element": "none",
+   "cost": 1,
+   "rarity": "rare",
+   "school": "wu",
+   "art": "art_wuxing",
+   "effects": [
+    {
+     "kind": "energy_max",
+     "value": 1
+    }
+   ],
+   "up": {
+    "value": 0
+   },
+   "desc": "本场战斗灵力上限 +1。"
+  },
+  {
+   "id": "ni_zhuan",
+   "name": "逆转乾坤",
+   "type": "skill",
+   "element": "none",
+   "cost": 0,
+   "rarity": "uncommon",
+   "school": "wu",
+   "art": "art_bladebox",
+   "effects": [
+    {
+     "kind": "apply_self",
+     "status": "elem_boost",
+     "value": 1
+    },
+    {
+     "kind": "draw",
+     "value": 1
+    }
+   ],
+   "up": {
+    "value": 1
+   },
+   "desc": "零费转化，接一发相克。"
+  },
+  {
+   "id": "ji_feng",
+   "name": "疾风步",
+   "type": "skill",
+   "element": "none",
+   "cost": 0,
+   "rarity": "common",
+   "school": "draw",
+   "art": "art_combo",
+   "effects": [
+    {
+     "kind": "draw",
+     "value": 2
+    },
+    {
+     "kind": "discard",
+     "value": 1
+    }
+   ],
+   "up": {
+    "value": 1
+   },
+   "desc": "抽二弃一，滤牌。"
+  },
+  {
+   "id": "ling_xi",
+   "name": "灵犀一指",
+   "type": "cultivate",
+   "element": "none",
+   "cost": 1,
+   "rarity": "common",
+   "school": "draw",
+   "art": "art_combo",
+   "effects": [
+    {
+     "kind": "draw",
+     "value": 2
+    }
+   ],
+   "up": {
+    "value": 1
+   },
+   "desc": "抽两张。"
+  },
+  {
+   "id": "zhou_tian",
+   "name": "周天吐纳",
+   "type": "cultivate",
+   "element": "none",
+   "cost": 2,
+   "rarity": "uncommon",
+   "school": "draw",
+   "art": "art_meditate",
+   "effects": [
+    {
+     "kind": "draw",
+     "value": 3
+    },
+    {
+     "kind": "energy",
+     "value": 1
+    }
+   ],
+   "up": {
+    "value": 1
+   },
+   "desc": "抽三回一，滚起来就停不住。"
+  }
+ ]
 }

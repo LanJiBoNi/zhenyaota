@@ -14,10 +14,10 @@ const RARITY_COLORS := {
 	"basic": Color("9a8f80"), "common": Color("c8bca8"),
 	"uncommon": Color("6fb7e8"), "rare": Color("e8c56a"),
 }
-const STATUS_NAMES := {"burn": "灼烧", "break": "破甲", "weak": "虚弱", "poison": "中毒", "strength": "力量"}
+const STATUS_NAMES := {"burn": "灼烧", "break": "破甲", "weak": "虚弱", "poison": "中毒", "strength": "力量", "thorns": "荆棘", "elem_boost": "五行增幅", "taunt": "嘲讽", "stealth": "隐匿"}
 const STATUS_COLORS := {
 	"burn": Color("ef7a4a"), "break": Color("e8c56a"), "weak": Color("8a94b8"),
-	"poison": Color("86c96e"), "strength": Color("ef5a5a"),
+	"poison": Color("86c96e"), "strength": Color("ef5a5a"), "thorns": Color("cc6a52"), "elem_boost": Color("c8a04a"),
 }
 
 ## 八层塔：每层给出可选的节点
@@ -55,6 +55,7 @@ var cards: Dictionary = {}
 var starter_deck: Array = []
 var enemies: Dictionary = {}
 var encounters: Dictionary = {}
+var affixes: Array = []
 var relics: Dictionary = {}
 var events: Array = []
 var relic_order: Array = []
@@ -90,6 +91,7 @@ var floor_no := 1             # 1..8
 var path_kinds: Array = []    # 已通过的节点类型
 var pending_kind := ""        # 当前正在结算的节点
 var pending_enemy := ""       # 当前战斗敌人 id
+var pending_affix := ""       # 精英词缀 id
 var event_queue: Array = []
 var shop_state: Dictionary = {}
 var run_won := false
@@ -103,7 +105,7 @@ var main: Node = null         # 由 main.gd 注册，用于切屏
 func _ready() -> void:
 	var f := FileAccess.open("res://data/cards.json", FileAccess.READ)
 	var cd: Dictionary = JSON.parse_string(f.get_as_text())
-	starter_deck = cd["starter_deck"]
+	starter_deck = cd.get("starter_deck", [])
 	for c in cd["cards"]:
 		cards[c["id"]] = c
 	f = FileAccess.open("res://data/enemies.json", FileAccess.READ)
@@ -111,6 +113,7 @@ func _ready() -> void:
 	for e in ed["enemies"]:
 		enemies[e["id"]] = e
 	encounters = ed["encounters"]
+	affixes = ed.get("affixes", [])
 	f = FileAccess.open("res://data/relics.json", FileAccess.READ)
 	var rd: Dictionary = JSON.parse_string(f.get_as_text())
 	for r in rd["relics"]:
@@ -163,6 +166,93 @@ func asc_hp_mult() -> float:
 
 func asc_atk_mult() -> float:
 	return 1.0 + ASC_ATK_STEP * float(maxi(0, asc - 1))
+
+
+## 天劫特殊限制：每回合抽牌 -1（第 4 层起）
+func asc_hand_penalty() -> int:
+	return 1 if asc >= 4 else 0
+
+
+## 天劫特殊限制：出牌耗灵 +1（第 7 层起）
+func asc_cost_penalty() -> int:
+	return 1 if asc >= 7 else 0
+
+
+## 当前天劫生效的规则文案（供角色页 / 战斗 HUD 提示）
+func asc_rules() -> Array:
+	var out: Array = []
+	out.append("妖物气血 +%d%% · 攻击 +%d%%" % [int(round((asc_hp_mult() - 1.0) * 100)), int(round((asc_atk_mult() - 1.0) * 100))])
+	if asc_hand_penalty() > 0:
+		out.append("每回合少抽 1 张牌")
+	if asc_cost_penalty() > 0:
+		out.append("出牌耗灵 +1")
+	if asc >= 9:
+		out.append("妖物开局带 8 点护盾")
+	return out
+
+
+## 流派
+const SCHOOL_NAMES := {"sword": "剑气", "guard": "护盾", "dot": "毒灼", "wu": "五行", "draw": "抽牌"}
+const SCHOOL_ORDER := ["sword", "guard", "dot", "wu", "draw"]
+
+
+func card_school(id: String) -> String:
+	return str(cards[id].get("school", "wu"))
+
+
+const MECH_NAMES := {
+	"thorns": "荆棘", "armor_absorb": "护甲吸收", "cleanse": "净化", "summon": "召唤",
+	"enrage": "狂暴", "elem_absorb": "五行吸收", "elem_resist": "五行抗性",
+	"taunt": "嘲讽", "stealth": "隐匿",
+}
+
+
+func mech_name(id: String) -> String:
+	return str(MECH_NAMES.get(id, ""))
+
+
+func affix_name(id: String) -> String:
+	for a in affixes:
+		if str(a["id"]) == id:
+			return str(a["name"])
+	return ""
+
+
+## 按当前牌组流派权重出牌：主流派占 2/3，其余随机补
+func random_card_choices(count: int = 3) -> Array:
+	var out: Array = []
+	var guard := 0
+	# 牌组流派统计
+	var tally := {"sword": 0, "guard": 0, "dot": 0, "wu": 0, "draw": 0}
+	for c in deck:
+		var s := card_school(str(c["id"]))
+		tally[s] = int(tally.get(s, 0)) + 1
+	var top: Array = []
+	var best := -1
+	for s in SCHOOL_ORDER:
+		var v := int(tally[s])
+		if v > best:
+			best = v
+	if best > 0:
+		for s in SCHOOL_ORDER:
+			if int(tally[s]) == best:
+				top.append(s)
+	while out.size() < count and guard < 200:
+		guard += 1
+		var rar := ["common", "uncommon"]
+		if floor_no >= 4:
+			rar.append("common")
+		if floor_no >= 5 or pending_kind == "elite":
+			rar.append("rare")
+		var id := random_card_id(rar, top if (not top.is_empty() and guard % 3 != 0) else [])
+		if id != "" and not out.has(id):
+			out.append(id)
+	while out.size() < count and guard < 400:
+		guard += 1
+		var id2 := random_card_id(["common", "uncommon", "rare"])
+		if id2 != "" and not out.has(id2):
+			out.append(id2)
+	return out
 
 
 # ---- 进度 ----
@@ -246,11 +336,18 @@ func choose_node(kind: String) -> void:
 	pending_kind = kind
 	if kind == "battle" or kind == "elite" or kind == "boss":
 		pending_enemy = _pick_enemy(kind)
+		pending_affix = ""
+		if kind == "elite":
+			var pool: Array = affixes
+			pending_affix = str(pool[rng.randi() % pool.size()]["id"])
 
 
 func _pick_enemy(kind: String) -> String:
 	if kind == "boss":
-		return encounters["boss"]
+		var bp = encounters["boss"]
+		if bp is Array:
+			return bp[rng.randi() % bp.size()]
+		return bp
 	if kind == "elite":
 		var pool: Array = encounters["elite"]
 		return pool[rng.randi() % pool.size()]
@@ -421,14 +518,19 @@ func random_relic(exclude: Array = []) -> String:
 		return ""
 	return pool[rng.randi() % pool.size()]
 
-func random_card_id(rarity_filter: Array = []) -> String:
+func random_card_id(rarity_filter: Array = [], school_filter: Array = []) -> String:
 	var pool: Array = []
 	for id in cards:
 		var c: Dictionary = cards[id]
 		if c["rarity"] == "basic":
 			continue
-		if rarity_filter.is_empty() or rarity_filter.has(c["rarity"]):
-			pool.append(id)
+		if not rarity_filter.is_empty() and not rarity_filter.has(c["rarity"]):
+			continue
+		if not school_filter.is_empty() and not school_filter.has(str(c.get("school", "wu"))):
+			continue
+		pool.append(id)
+	if pool.is_empty():
+		return ""
 	return pool[rng.randi() % pool.size()]
 
 func next_event() -> Dictionary:
@@ -447,20 +549,6 @@ func next_event() -> Dictionary:
 			return e
 	return events[0]
 
-func random_card_choices(count: int = 3) -> Array:
-	var out: Array = []
-	var guard := 0
-	while out.size() < count and guard < 100:
-		guard += 1
-		var rar := ["common", "uncommon"]
-		if floor_no >= 4:
-			rar.append("common")
-		if floor_no >= 5 or pending_kind == "elite":
-			rar.append("rare")
-		var id := random_card_id(rar)
-		if not out.has(id) and id != "":
-			out.append(id)
-	return out
 
 # ---- 数值结算 ----
 func card_effects(entry: Dictionary) -> Array:
@@ -504,6 +592,10 @@ func card_desc(entry: Dictionary) -> String:
 				parts.append("施加 %d 层%s" % [int(e["value"]), STATUS_NAMES[e["status"]]])
 			"apply_self":
 				parts.append("获得 %d 层%s" % [int(e["value"]), STATUS_NAMES[e["status"]]])
+			"discard":
+				parts.append("随机弃 %d 张牌" % int(e["value"]))
+			"energy_max":
+				parts.append("灵力上限 +%d" % int(e["value"]))
 	return "\n".join(parts)
 
 func card_display_name(entry: Dictionary) -> String:

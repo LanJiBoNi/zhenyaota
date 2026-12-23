@@ -167,7 +167,7 @@ func _build_scene() -> void:
 	add_child(plaque)
 	intent_view = _Intent.new()
 	intent_view.scr = self
-	intent_view.position = Vector2(1215 - 130, maxf(enemy_box.position.y - 78, 148.0))
+	intent_view.position = Vector2(1215 - 130, maxf(enemy_box.position.y - 118, 148.0))
 	intent_view.size = Vector2(260, 64)
 	intent_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	intent_view.z_index = 6
@@ -215,6 +215,7 @@ func rebuild_hand() -> void:
 		var cv := CardView.new()
 		var entry: Dictionary = logic.hand[i]
 		cv.set_entry({"id": entry["id"], "up": entry.get("up", false)})
+		cv.cost_override = logic.card_cost_now(entry)
 		cv.hover_scale = false  # 手牌悬停抬升由 _layout_hand 统一处理
 		cv.set_playable(logic.can_play(i))
 		cv.clicked.connect(_on_card_clicked)
@@ -619,6 +620,26 @@ func _play_events(ev: Array, instant: bool = false, cast_pos: Vector2 = Vector2.
 				await _wait(0.28)
 			"new_turn":
 				await _wait(0.15)
+			"thorns":
+				var tp := Vector2(1215, 360) if e["target"] == "enemy" else Vector2(330, 380)
+				_float_text("荆棘 -%d" % int(e["amount"]), tp, Color("cc6a52"), 30)
+				_flash_target(e["target"], Color("cc6a52"))
+				await _wait(0.2)
+			"summon":
+				_float_text("%s 现身" % str(e["name"]), Vector2(1215, 340), Color("b8a0d8"), 34)
+				plaque.queue_redraw()
+				await _wait(0.34)
+			"minion_hit":
+				_float_text("妖仆 -%d" % int(e["amount"]), Vector2(1215, 380), Color("b8a0d8"), 28)
+				await _wait(0.16)
+			"cleanse":
+				_float_text(str(e["text"]), Vector2(1215, 330), Color("8ad8c0"), 32)
+				await _wait(0.28)
+			"absorb":
+				_float_text("五行吸收 +%d" % int(e["amount"]), Vector2(1215, 340), Color("7ad8b0"), 34)
+				await _wait(0.28)
+			"discard":
+				await _wait(0.12)
 			"energy", "stamina", "draw", "status_decay", "info":
 				pass
 		if instant:
@@ -662,11 +683,29 @@ func _float_text(t: String, pos: Vector2, color: Color, fsize: int = 32) -> void
 	var l := UIKit.mk_label(t, fsize, color, true)
 	f.add_child(l)
 	var sz := UIKit.text_size(t, fsize)
+	# 同一位置连续飘字时错开（己方向上、敌方向下），避免叠字糊成一团
+	var bx := pos.x - sz.x * 0.5
+	var by := pos.y - sz.y * 0.5
+	var dir := 1.0 if pos.x > 900.0 else -1.0
+	var off := 0.0
+	for _i in 5:
+		var hit := false
+		for it in _floats:
+			var n0 = it["n"]
+			if not is_instance_valid(n0):
+				continue
+			var oh: float = float(it.get("h", 30.0))
+			if absf(float(it["y"]) - (by + off)) < (oh + sz.y) * 0.5 - 6.0 and absf(n0.position.x - bx) < maxf(sz.x, n0.size.x) * 0.55:
+				hit = true
+				break
+		if not hit:
+			break
+		off += (sz.y + 6.0) * dir
 	f.size = sz
-	f.position = pos - sz * 0.5
+	f.position = Vector2(bx, by + off)
 	f.z_index = 60
 	fx_root.add_child(f)
-	_floats.append({"n": f, "t": 0.0, "y": f.position.y})
+	_floats.append({"n": f, "t": 0.0, "y": f.position.y, "h": sz.y})
 
 
 ## 飘字由战斗界面统一驱动（上浮 + 淡出 + 回收）
@@ -873,11 +912,18 @@ class _Hud extends Control:
 		UIKit.draw_text(self, "护盾 %d" % lg.block, Vector2(876, 74), 24, bcol)
 		# 玩家状态徽记
 		var x := 1000.0
-		for key in ["strength", "burn", "poison", "weak", "break"]:
+		for key in ["strength", "burn", "poison", "weak", "break", "thorns"]:
 			var v: int = int(lg.status.get(key, 0))
 			if v > 0:
 				UIKit.draw_status_chip(self, Rect2(x, 47, 38, 38), key, v)
 				x += 44.0
+		# 天劫印记
+		if G.asc > 1:
+			var lbl := "天劫 %d" % G.asc
+			var lw: float = UIKit.text_size(lbl, 18).x
+			draw_rect(Rect2(1180, 58, lw + 20, 28), Color(0.08, 0.05, 0.05, 0.85))
+			draw_rect(Rect2(1180, 58, lw + 20, 28), UIKit.C["copper_lo"], false, 1.0)
+			UIKit.draw_text(self, lbl, Vector2(1190, 62), 18, Color("d88a5a"))
 		# 当前敌人属性克制的提示点：显示敌人五行
 		# （敌人五行显示在其名牌处）
 
@@ -1104,16 +1150,29 @@ class _EnemyPlaque extends Control:
 			draw_rect(Rect2(334, 64, 80, 24), Color("263a4a"))
 			draw_rect(Rect2(334, 64, 80, 24), UIKit.C["shield"], false, 2.0)
 			UIKit.draw_text_c(self, "盾 %d" % lg.enemy_block, Vector2(374, 76), 18, UIKit.C["shield_hi"])
-		# 状态
+		# 状态 + 机制徽记（同一排，状态芯片后接机制标签）
 		var x := 36.0
 		for key in ["strength", "burn", "poison", "weak", "break"]:
 			var v: int = int(lg.enemy_status.get(key, 0))
 			if v > 0:
-				UIKit.draw_status_chip(self, Rect2(x, 98, 38, 38), key, v)
+				UIKit.draw_status_chip(self, Rect2(x, 92, 38, 38), key, v)
 				x += 46.0
-		# 血条右下角五行克制提示
-		if int(lg.enemy_status.get("break", 0)) > 0:
-			UIKit.draw_text(self, "护甲破损", Vector2(196, 112), 18, Color("e8c56a"))
+		var mx := maxf(x, 36.0)
+		var by := 92.0
+		if lg.enemy_thorns > 0:
+			mx = _badge(mx, by, "荆棘 %d" % int(lg.enemy_thorns), Color("cc6a52"))
+		if int(lg.minion_hp) > 0:
+			mx = _badge(mx, by, "%s %d/%d" % [str(lg.minion_name), int(lg.minion_hp), int(lg.minion_max)], Color("b8a0d8"))
+		if lg.affix_id != "":
+			mx = _badge(mx, by, str(G.affix_name(lg.affix_id)), UIKit.C["gold"])
+
+	func _badge(x: float, y: float, s: String, col: Color) -> float:
+		var w0: float = UIKit.text_size(s, 17).x + 16.0
+		draw_rect(Rect2(x, y, w0, 26), Color(0.09, 0.065, 0.055, 0.92))
+		draw_rect(Rect2(x, y, w0, 26), col.darkened(0.25), false, 1.0)
+		draw_rect(Rect2(x, y, w0, 2), col)
+		UIKit.draw_text(self, s, Vector2(x + 8, y + 19), 17, col.lightened(0.18))
+		return x + w0 + 8.0
 
 
 class _Intent extends Control:
@@ -1147,6 +1206,16 @@ class _Intent extends Control:
 				out.append({"kind": "icon", "v": "ic_intent_debuff"})
 				out.append({"kind": "text", "v": "%s %d" % [G.STATUS_NAMES[key], int(mv.get("value", 1))], "col": G.STATUS_COLORS[key].lightened(0.15), "fs": 24})
 				out.append({"kind": "tag", "v": "削弱", "col": Color("c8a8d8")})
+		if mv.has("summon"):
+			out.append({"kind": "icon", "v": "ic_intent_buff"})
+			out.append({"kind": "text", "v": "召妖仆", "col": Color("e0a890"), "fs": 24})
+			out.append({"kind": "tag", "v": "召唤", "col": Color("d8b080")})
+		if int(mv.get("taunt", 0)) > 0:
+			out.append({"kind": "text", "v": "嘲讽", "col": Color("f0c070"), "fs": 22})
+			out.append({"kind": "tag", "v": "迫战", "col": Color("c8a060")})
+		if int(mv.get("stealth", 0)) > 0:
+			out.append({"kind": "text", "v": "隐匿", "col": Color("a8c8e8"), "fs": 22})
+			out.append({"kind": "tag", "v": "闪避", "col": Color("8fb4d0")})
 		return out
 
 	func queue_redraw_and_layout() -> void:
@@ -1163,21 +1232,49 @@ class _Intent extends Control:
 		w = maxf(w, 132.0)
 		last_w = w
 		size.x = w
+		size.y = 106.0 if _mech_text() != "" else 66.0
 		position.x = 1215.0 - w * 0.5
+
+	func _mech_text() -> String:
+		var lg = scr.logic
+		var parts: Array = []
+		if lg.affix_id != "":
+			parts.append(str(G.affix_name(lg.affix_id)))
+		for m in lg.enemy_mech:
+			var nm := str(G.mech_name(m))
+			if nm != "" and not parts.has(nm):
+				parts.append(nm)
+		if lg.stealth > 0:
+			parts.append("隐匿")
+		if lg.taunt > 0:
+			parts.append("嘲讽")
+		return " · ".join(parts)
 
 	func _draw() -> void:
 		var w: float = last_w
+		var mt := _mech_text()
+		var y0 := 40.0
+		if mt == "":
+			y0 = 0.0
+		else:
+			var tw0: float = UIKit.text_size(mt, 17).x
+			var bw0: float = minf(maxf(tw0 + 28.0, 152.0), 640.0)
+			var bx0: float = w * 0.5 - bw0 * 0.5
+			draw_rect(Rect2(bx0, 0, bw0, 32), Color(0.055, 0.04, 0.035, 0.95))
+			draw_rect(Rect2(bx0, 0, bw0, 32), UIKit.C["copper_lo"], false, 1.0)
+			draw_rect(Rect2(bx0, 0, bw0, 2), UIKit.C["copper_hi"])
+			UIKit.draw_text_c(self, mt, Vector2(w * 0.5, 16), 17, Color("d8a45e"))
 		var h := 66.0
-		var r := Rect2(0, 0, w, h)
+		var r := Rect2(0, y0, w, h)
 		# 阴影 + 铜框
-		draw_rect(Rect2(3, 5, w, h), Color(0, 0, 0, 0.4))
+		draw_rect(Rect2(3, y0 + 5, w, h), Color(0, 0, 0, 0.4))
 		draw_rect(r.grow(3), UIKit.C["ink3"])
 		draw_rect(r, UIKit.C["copper_lo"])
-		draw_rect(Rect2(0, 0, w, 3), UIKit.C["copper_hi"])
+		draw_rect(Rect2(0, y0, w, 3), UIKit.C["copper_hi"])
 		draw_rect(r.grow(-4), Color("1b1310"))
 		draw_rect(r.grow(-6), Color("241a15"))
 		# 顶部小标：敌方意图
-		UIKit.draw_text_c(self, "意 图", Vector2(w * 0.5, 10), 16, Color(0.72, 0.58, 0.42, 0.95))
+		UIKit.draw_text_c(self, "意 图", Vector2(w * 0.5, y0 + 10), 16, Color(0.72, 0.58, 0.42, 0.95))
 		var x := 12.0
 		var pulse := 0.75 + 0.25 * sin(scr._time * 4.0)
 		var parts: Array = _parts()
@@ -1185,16 +1282,16 @@ class _Intent extends Control:
 		for p in parts:
 			match p["kind"]:
 				"icon":
-					draw_texture_rect(UIKit.icon(p["v"]), Rect2(x, 24, 32, 32), false)
+					draw_texture_rect(UIKit.icon(p["v"]), Rect2(x, y0 + 24, 32, 32), false)
 					x += 36.0
 				"text":
 					var col: Color = p["col"]
 					if idx == 1 and int(scr.logic.intent()["move"].get("dmg", 0)) > 0:
 						col = col.lerp(Color("ffe0c8"), pulse * 0.35)
-					UIKit.draw_text(self, p["v"], Vector2(x, 52), p["fs"], col)
+					UIKit.draw_text(self, p["v"], Vector2(x, y0 + 52), p["fs"], col)
 					x += UIKit.text_size(p["v"], p["fs"]).x + 8.0
 				"tag":
-					UIKit.draw_text(self, p["v"], Vector2(x, 46), 18, p["col"])
+					UIKit.draw_text(self, p["v"], Vector2(x, y0 + 46), 18, p["col"])
 					x += UIKit.text_size(p["v"], 18).x + 12.0
 			idx += 1
 

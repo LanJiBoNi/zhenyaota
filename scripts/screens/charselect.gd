@@ -51,7 +51,7 @@ func _build_frames() -> void:
 func _build_asc() -> void:
 	for i in G.ASC_MAX:
 		var b := UIKit.make_button(str(i + 1), Vector2(58, 58), 26, "copper")
-		b.position = Vector2(1122 + i * 66, 826)
+		b.position = Vector2(1122 + i * 66, 802)
 		b.pressed.connect(_on_asc.bind(i + 1))
 		add_child(b)
 		_asc_btns.append(b)
@@ -204,7 +204,7 @@ func _draw() -> void:
 		cx += w + 10.0
 	UIKit.draw_text(self, c["deck_note"], Vector2(x, y + CH - 34), 20, Color(0.66, 0.56, 0.46, 0.95))
 	# ---- 天劫标题 + 说明 ----
-	var asc_lbl := Rect2(1050, 826, 60, 58)
+	var asc_lbl := Rect2(1050, 802, 60, 58)
 	UIKit.draw_text_c(self, "天劫", asc_lbl.get_center() + Vector2(0, -1), 24, UIKit.C["gold"])
 	var desc: String
 	if asc_sel == 1:
@@ -213,7 +213,15 @@ func _draw() -> void:
 		desc = "妖物气血 +%d%% · 攻击 +%d%%" % [
 			int(round((asc_sel - 1) * G.ASC_HP_STEP * 100)),
 			int(round((asc_sel - 1) * G.ASC_ATK_STEP * 100))]
-	UIKit.draw_text(self, desc, Vector2(1050, 906), 20, UIKit.C["text_dim"])
+	UIKit.draw_text(self, desc, Vector2(1050, 872), 20, UIKit.C["text_dim"])
+	# ---- 天劫特殊限制（本层生效的额外规则，一行铜字）----
+	var asc_old := G.asc
+	G.asc = asc_sel
+	var rules: Array = G.asc_rules()
+	G.asc = asc_old
+	if rules.size() > 1:
+		var extra: Array = rules.slice(1)
+		UIKit.draw_text(self, "· " + " · ".join(extra), Vector2(1050, 898), 19, Color("c8934e"))
 	# ---- 左下进度 ----
 	UIKit.draw_text(self, "已通关 %d 次 · 最深 %d 层 · 角色 %d / %d" % [G.clears, G.best_floor, G.unlocked_chars.size(), G.char_order.size()],
 		Vector2(150, 862), 22, Color(0.74, 0.64, 0.52, 0.95))

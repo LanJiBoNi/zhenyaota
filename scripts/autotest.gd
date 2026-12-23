@@ -215,6 +215,18 @@ func _run() -> void:
 		G.main.current.deck_popup._on_close()
 		await _wait(0.3)
 
+	# 牌组弹窗：流派筛选
+	G.main.current.open_deck()
+	await _wait(0.4)
+	if G.main.current.deck_popup != null:
+		G.main.current.deck_popup.school_key = "sword"
+		G.main.current.deck_popup.page = 0
+		G.main.current.deck_popup._rebuild()
+		await _wait(0.4)
+		await G.main.shot("12c_deck_school.png")
+		G.main.current.deck_popup._on_close()
+		await _wait(0.3)
+
 	# 洞府淬炼
 	G.floor_no = 4
 	G.pending_kind = "rest"
@@ -249,6 +261,59 @@ func _run() -> void:
 	G.main.current.test_rest()
 	await _wait(0.5)
 	await G.main.shot("07f_rest_weapons_done.png")
+
+	# ---- S4：精英机制（护甲吸收 + 嘲讽 + 荆棘词缀）----
+	G.new_run("xueyi", 3)
+	G.floor_no = 4
+	G.pending_kind = "elite"
+	G.pending_enemy = "shimo"
+	G.pending_affix = "thorn"
+	G.main.goto("battle")
+	await _wait(0.8)
+	await G.main.shot("03g_battle_mech.png")
+	G.main.current.test_fill_hand(6)
+	await _wait(0.3)
+	await G.main.shot("03h_battle_mech_turn.png")
+
+	# ---- S4：召唤妖仆（凶面尸）+ 天劫 8 的费用惩罚 ----
+	G.asc_max = 10
+	G.new_run("xueyi", 8)
+	G.floor_no = 4
+	G.pending_kind = "elite"
+	G.pending_enemy = "kumian"
+	G.pending_affix = "rage"
+	G.main.goto("battle")
+	await _wait(0.8)
+	G.main.current.logic.enemy_move_idx = 4
+	await G.main.current._on_end_turn()
+	await _wait(0.7)
+	await G.main.shot("03i_battle_summon.png")
+
+	# ---- S4：第一塔主 霜雪骨魔（五行吸收 + 净化 + 二阶段荆棘）----
+	G.new_run("xueyi", 1)
+	G.floor_no = 8
+	G.pending_kind = "boss"
+	G.pending_enemy = "boss_frost"
+	G.main.goto("battle")
+	await _wait(0.9)
+	await G.main.shot("09c_boss_frost.png")
+
+	# ---- S4：第二塔主 赤炼血猿 ----
+	G.new_run("xueyi", 5)
+	G.floor_no = 8
+	G.pending_kind = "boss"
+	G.pending_enemy = "boss_blood"
+	G.main.goto("battle")
+	await _wait(0.9)
+	await G.main.shot("09b_boss_blood.png")
+
+	# ---- S4：天劫 7 角色页（限制逐条列出）----
+	G.asc_max = 10
+	G.main.goto("charselect")
+	await _wait(0.6)
+	G.main.current._on_asc(7)
+	await _wait(0.3)
+	await G.main.shot("01g_charselect_asc.png")
 
 	# ---------- 通关后：角色页解锁态 ----------
 	G.main.goto("charselect")
