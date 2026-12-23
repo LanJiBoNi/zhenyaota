@@ -11,6 +11,7 @@ var _rewards: Array = []   # [{icon, text, sub}]
 var _relic_id := ""
 var _card_id := ""
 var _gold := 0
+var _mem := ""
 
 
 func _ready() -> void:
@@ -71,11 +72,14 @@ func _on_open() -> void:
 	_card_id = G.random_card_id(["common", "uncommon", "rare"])
 	if _card_id != "":
 		G.add_card(_card_id)
+	# 记忆碎片：木灵气的唯一来源（青绿灵光）
+	_mem = G.memory_fragment(2)
 	# 结果展示
 	var list := _RewardList.new()
 	list.gold = _gold
 	list.relic = G.relics[_relic_id] if _relic_id != "" else {}
 	list.card = G.card_def(_card_id) if _card_id != "" else {}
+	list.mem = _mem
 	list.position = Vector2(80, 110)
 	list.size = Vector2(840, 470)
 	_panel.add_child(list)
@@ -92,7 +96,7 @@ func _leave_now() -> void:
 
 
 func _draw() -> void:
-	UIKit.draw_screen_header(self, "宝箱", "第 %d 层 · 尘封遗物" % G.floor_no)
+	UIKit.draw_screen_header(self, "宝箱", "第 %d 岛 · 尘封遗物" % G.floor_no)
 
 
 class _ChestArt extends Control:
@@ -139,6 +143,7 @@ class _RewardList extends Control:
 	var gold := 0
 	var relic: Dictionary = {}
 	var card: Dictionary = {}
+	var mem := ""
 	func _draw() -> void:
 		UIKit.draw_text_c(self, "—— 宝 箱 开 启 ——", Vector2(size.x * 0.5, 36), 32, UIKit.C["gold"])
 		var y := 112.0
@@ -154,6 +159,15 @@ class _RewardList extends Control:
 			draw_texture_rect(UIKit.icon("ic_card"), Rect2(170, y - 26, 48, 48), false)
 			UIKit.draw_text(self, "卡牌「%s」" % card["name"], Vector2(238, y + 12), 34, UIKit.C["text"])
 			UIKit.draw_text(self, "已收入牌组", Vector2(238, y + 48), 22, UIKit.C["text_dim"])
+			y += 108.0
+		if mem != "":
+			# 青绿灵光：木灵气
+			var mc: Color = G.SPIRIT_COLORS["wood"]
+			draw_rect(Rect2(162, y - 30, 54, 54), mc.darkened(0.65))
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(189, y - 26), Vector2(207, y - 4), Vector2(189, y + 18), Vector2(171, y - 4)]), mc)
+			UIKit.draw_text(self, mem, Vector2(238, y + 6), 32, mc.lightened(0.25))
+			UIKit.draw_text(self, "遗憾与思念凝成的碎片 · 木灵气只从记忆里出", Vector2(238, y + 42), 22, UIKit.C["text_dim"])
 
 
 func test_open() -> void:

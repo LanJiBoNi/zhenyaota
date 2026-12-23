@@ -113,6 +113,11 @@ func _draw() -> void:
 		edge = UIKit.C["copper"]
 	var elem: String = cdef["element"]
 	var ecol: Color = G.ELEMENT_COLORS.get(elem, UIKit.C["text"])
+	var is_potion := str(cdef.get("sub", "")) == "potion"
+	var res := str(cdef.get("res", G.pay_res))
+	var res_col: Color = Color("d09a62") if res == "rou" else Color("b08ad8")
+	if is_potion:
+		res_col = Color("6fae8a")
 	var full := Rect2(0, 0, W, H)
 
 	# 阴影
@@ -169,6 +174,13 @@ func _draw() -> void:
 	draw_rect(eb, Color(0.06, 0.04, 0.05, 0.82))
 	draw_rect(eb, ecol.darkened(0.2), false, 2.0)
 	draw_texture_rect(UIKit.element_icon(elem), eb.grow(-3), false)
+	# 丹药印记（卡面左下）：青绿小方章 + 丹字，一眼认出是丹药牌
+	if is_potion:
+		var seal := Rect2(art_rect.position.x + 4, art_rect.end.y - 26, 22, 22)
+		draw_rect(seal.grow(1), Color(0.02, 0.03, 0.02, 0.9))
+		draw_rect(seal, Color(0.16, 0.30, 0.24, 0.95))
+		draw_rect(seal, Color("6fae8a"), false, 1.5)
+		UIKit.draw_text_c(self, "丹", seal.get_center() + Vector2(0, 1), 16, Color("d8f0e2"))
 
 	# ---- 卷轴文案区 ----
 	var parch := Rect2(10, 138, 148, 88)
@@ -193,15 +205,17 @@ func _draw() -> void:
 	if not playable:
 		draw_rect(parch, Color(0.1, 0.07, 0.06, 0.35))
 
-	# ---- 费用徽章 ----
+	# ---- 费用徽章（底色标资源：肉=土黄 / 灵=紫 / 丹=青绿） ----
 	var cost := int(cdef["cost"]) if cost_override < 0 else cost_override
 	var bc := Vector2(4, 4)
 	var bs := 36.0
 	var brect := Rect2(bc, Vector2(bs, bs))
 	draw_colored_polygon(_poly_chamfer(brect.grow(3), 7), UIKit.C["ink3"])
-	draw_colored_polygon(_poly_chamfer(brect, 6), ecol.darkened(0.25))
+	draw_colored_polygon(_poly_chamfer(brect, 6), res_col.darkened(0.45))
 	draw_colored_polygon(_poly_chamfer(brect.grow(-4), 4), Color("140d0b"))
-	UIKit.draw_text_c(self, str(cost), brect.get_center() + Vector2(0, 1), 28, ecol.lightened(0.2) if playable else UIKit.C["text_dim"])
+	var ccol: Color = res_col.lightened(0.25) if playable else UIKit.C["text_dim"]
+	UIKit.draw_text_c(self, str(cost), brect.get_center() + Vector2(0, -6), 26, ccol)
+	UIKit.draw_text_c(self, "肉" if res == "rou" else "灵", brect.get_center() + Vector2(0, 12), 13, res_col.lightened(0.05) if playable else UIKit.C["text_dim"])
 
 	# 稀有度宝石（右下角）
 	if rarity != "basic":
@@ -241,7 +255,7 @@ func _draw() -> void:
 		draw_rect(Rect2(3, 3, sw - 6, 27), ecol.darkened(0.5))
 		draw_rect(Rect2(3, 3, sw - 6, 2), ecol.lightened(0.24))
 		draw_rect(Rect2(3, 28, sw - 6, 1), ecol.darkened(0.62))
-		UIKit.draw_text_c(self, str(cost), Vector2(sw * 0.5, 17), 26, ecol.lightened(0.42) if playable else UIKit.C["text_dim"])
+		UIKit.draw_text_c(self, str(cost), Vector2(sw * 0.5, 17), 26, res_col.lightened(0.42) if playable else UIKit.C["text_dim"])
 		# 竖排名称
 		var nm: String = G.card_display_name(entry)
 		var ty2 := 56.0

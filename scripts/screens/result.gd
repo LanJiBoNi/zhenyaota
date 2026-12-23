@@ -24,29 +24,31 @@ func _ready() -> void:
 	add_child(dim)
 
 	_panel = PanelBox.new()
-	_panel.position = Vector2(460, 226)
-	_panel.size = Vector2(1000, 648)
+	_panel.position = Vector2(460, 190)
+	_panel.size = Vector2(1000, 730)
 	_panel.fill = Color("22160f") if won else Color("1a1214")
 	_panel.border = Color("e0a050") if won else Color("7a3a34")
 	add_child(_panel)
 
 	# 结局大字
 	var title := _Title.new()
-	title.text = "镇妖塔重归清静" if won else "道心破碎"
+	title.text = "拼回一片自己" if won else "幻境崩溃 · 再入"
 	title.won = won
 	title.position = Vector2(0, 34)
 	title.size = Vector2(1000, 110)
 	_panel.add_child(title)
 
-	var sub_txt: String = "八层妖塔尽数荡平，塔主伏诛，山下重见月明。" if won else "止步于第 %d 层 · %s。妖塔仍在，待你重整旗鼓。" % [G.floor_no, G.floor_def()["name"]]
-	var sub := UIKit.mk_label(sub_txt, 26, UIKit.C["text"] if won else Color("c09a98"))
-	sub.position = Vector2(60, 146)
-	sub.size = Vector2(880, 44)
+	var sub_txt: String = "六座浮岛走尽，怨念散作微光 —— 你从这一重幻境里，拼回了自己的一片。" if won \
+		else "止步于第 %d 岛 · %s。幻境崩溃，你会再进来的 —— 已回收的灵气不会散。" % [G.floor_no, G.floor_def()["name"]]
+	var sub_fs := 26 if won else 24
+	var sub := UIKit.mk_label(sub_txt, sub_fs, UIKit.C["text"] if won else Color("c09a98"))
+	sub.position = Vector2(40, 146)
+	sub.size = Vector2(920, 44)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_panel.add_child(sub)
 
-	# 角色 · 天劫
-	var who := UIKit.mk_label("%s · %s · 天劫 %d" % [G.hero_name, G.hero_title, G.asc], 20, Color(0.78, 0.66, 0.52, 0.95))
+	# 角色 · 主修 · 天劫
+	var who := UIKit.mk_label("%s · %s · 天劫 %d · 入第 %d 岛" % [G.hero_name, G.hero_title, G.asc, G.floor_no], 20, Color(0.78, 0.66, 0.52, 0.95))
 	who.position = Vector2(60, 186)
 	who.size = Vector2(880, 30)
 	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -55,7 +57,7 @@ func _ready() -> void:
 	if won and G.last_unlock != "":
 		var uc: Dictionary = G.char_def(G.last_unlock)
 		var unl := UIKit.mk_label("新角色「%s」已解锁 · 可回标题择人" % uc["name"], 22, Color("ffe0a0"))
-		unl.position = Vector2(60, 612)
+		unl.position = Vector2(60, 682)
 		unl.size = Vector2(880, 26)
 		unl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_panel.add_child(unl)
@@ -67,15 +69,27 @@ func _ready() -> void:
 	stats.size = Vector2(820, 300)
 	_panel.add_child(stats)
 
-	var again := UIKit.make_button("再入妖塔", Vector2(340, 84), 32, "gold")
-	again.position = Vector2(120, 528)
+	# 灵气回收条（六岛走完 / 半途崩溃都给出已回收存量）
+	var band := _SpiritBand.new()
+	band.won = won
+	band.position = Vector2(60, 528)
+	band.size = Vector2(880, 46)
+	_panel.add_child(band)
+
+	var again := UIKit.make_button("再入幻境" if not won else "再走一境", Vector2(340, 84), 32, "gold")
+	again.position = Vector2(120, 588)
 	again.pressed.connect(func():
+		if G.run_lost and not G.island_snapshot.is_empty():
+			# 死亡回溯：回本岛起点，气血/牌库/灵石复位，已回收灵气保留
+			G.rewind_island()
+			G.main.goto("map")
+			return
 		G.new_run(G.char_id, G.asc)
 		G.main.goto("map"))
 	_panel.add_child(again)
 
 	var to_title := UIKit.make_button("返回标题", Vector2(300, 84), 30, "dark")
-	to_title.position = Vector2(580, 528)
+	to_title.position = Vector2(580, 588)
 	to_title.pressed.connect(func(): G.main.goto("title"))
 	_panel.add_child(to_title)
 	queue_redraw()
@@ -123,7 +137,36 @@ func _draw() -> void:
 			var x2: float = fmod(k * 419.0 + sin(_t * 0.5 + k) * 26.0, 1920.0)
 			var y2: float = 1080.0 - ph2 * 1100.0
 			draw_rect(Rect2(x2, y2, 4, 4), Color(0.55, 0.32, 0.30, 0.35 * (0.4 + 0.6 * sin(ph2 * PI))))
-	UIKit.draw_screen_header(self, "功德圆满" if won else "身陨道消", "第 %d 层 · %s" % [G.floor_no, G.floor_def()["name"]])
+	UIKit.draw_screen_header(self, "一境已尽" if won else "幻境崩溃", "第 %d 岛 · %s" % [G.floor_no, G.floor_def()["name"]])
+
+
+## 灵气回收条：五行存量 + 木系来源注记
+class _SpiritBand extends Control:
+	var won := true
+	func _draw() -> void:
+		var accent: Color = UIKit.C["copper_hi"] if won else Color("8a4a3c")
+		UIKit.draw_panel(self, Rect2(Vector2.ZERO, size), {"fill": Color("261a15") if won else Color("1d1516"), "pad": 3, "corner": false, "alpha": 0.92, "corner_orn": false})
+		UIKit.draw_text(self, "灵气回收", Vector2(18, 30), 24, accent)
+		var x := 132.0
+		var total := 0
+		for k in G.SPIRIT_ORDER:
+			var v := int(G.spirit.get(k, 0))
+			total += v
+			var col: Color = G.SPIRIT_COLORS[k]
+			var r := Rect2(x, 8, 104, 30)
+			draw_rect(r.grow(1), Color(0.02, 0.014, 0.018, 0.8))
+			draw_rect(r, col.darkened(0.62))
+			draw_rect(Rect2(r.position, Vector2(r.size.x, 3)), col.darkened(0.1))
+			# 菱形灵石
+			var c := Vector2(r.position.x + 18, r.position.y + 15)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(9, 0), c + Vector2(0, 9), c + Vector2(-9, 0)]), col)
+			UIKit.draw_text(self, G.SPIRIT_SHORT[k], Vector2(r.position.x + 32, r.position.y + 24), 22, Color("fff0d8"))
+			UIKit.draw_text_c(self, str(v), Vector2(r.end.x - 20, r.position.y + 16), 24, Color("fff0d8") if v > 0 else Color(0.55, 0.5, 0.45, 0.9))
+			x += 110.0
+		var tip := "共 %d 枚" % total
+		if total == 0:
+			tip = "尚无"
+		UIKit.draw_text(self, tip, Vector2(x + 6, 30), 20, Color(0.72, 0.64, 0.52, 0.95))
 
 
 class _Title extends Control:
@@ -191,5 +234,9 @@ class _Stats extends Control:
 
 
 func test_again() -> void:
+	if G.run_lost and not G.island_snapshot.is_empty():
+		G.rewind_island()
+		G.main.goto("map")
+		return
 	G.new_run(G.char_id, G.asc)
 	G.main.goto("map")

@@ -1032,6 +1032,676 @@
     "value": 1
    },
    "desc": "抽三回一，滚起来就停不住。"
-  }
+  },
+ {
+  "id": "hui_chun_dan",
+  "name": "回春丹",
+  "type": "skill",
+  "element": "none",
+  "cost": 1,
+  "res": "rou",
+  "sub": "potion",
+  "rarity": "basic",
+  "school": "dan",
+  "art": "art_meditate",
+  "effects": [
+   {
+    "kind": "heal",
+    "value": 8
+   }
+  ],
+  "up": {
+   "value": 3
+  },
+  "desc": "回 8 点气血。耗肉体，一次性。"
+ },
+ {
+  "id": "ju_ling_dan",
+  "name": "聚灵丹",
+  "type": "skill",
+  "element": "none",
+  "cost": 1,
+  "res": "rou",
+  "sub": "potion",
+  "rarity": "basic",
+  "school": "dan",
+  "art": "art_wuxing",
+  "effects": [
+   {
+    "kind": "energy",
+    "value": 2
+   }
+  ],
+  "up": {
+   "value": 1
+  },
+  "desc": "回 2 点灵力。耗肉体，一次性。"
+ },
+ {
+  "id": "lian_ti_dan",
+  "name": "炼体丹",
+  "type": "skill",
+  "element": "none",
+  "cost": 1,
+  "res": "rou",
+  "sub": "potion",
+  "rarity": "basic",
+  "school": "dan",
+  "art": "art_charge",
+  "effects": [
+   {
+    "kind": "stamina",
+    "value": 2
+   }
+  ],
+  "up": {
+   "value": 1
+  },
+  "desc": "本回合肉体 +2。耗肉体，一次性。"
+ },
+ {
+  "id": "jie_du_dan",
+  "name": "解毒丹",
+  "type": "skill",
+  "element": "none",
+  "cost": 1,
+  "res": "rou",
+  "sub": "potion",
+  "rarity": "common",
+  "school": "dan",
+  "art": "art_poison",
+  "effects": [
+   {
+    "kind": "clear_debuff",
+    "value": 1
+   }
+  ],
+  "up": {
+   "value": 0
+  },
+  "desc": "清掉所有负面与丹毒。耗肉体，一次性。"
+ },
+ {
+  "id": "da_huan_dan",
+  "name": "大还丹",
+  "type": "skill",
+  "element": "none",
+  "cost": 2,
+  "res": "rou",
+  "sub": "potion",
+  "rarity": "uncommon",
+  "school": "dan",
+  "art": "art_guard",
+  "effects": [
+   {
+    "kind": "heal",
+    "value": 15
+   },
+   {
+    "kind": "energy",
+    "value": 1
+   }
+  ],
+  "up": {
+   "value": 5
+  },
+  "desc": "回 15 血 + 1 灵。耗 2 肉，一次性。"
+ },
+ {
+  "id": "bao_yuan_dan",
+  "name": "爆元丹",
+  "type": "skill",
+  "element": "fire",
+  "cost": 2,
+  "res": "rou",
+  "sub": "potion",
+  "rarity": "rare",
+  "school": "dan",
+  "art": "art_burn",
+  "effects": [
+   {
+    "kind": "dmg_boost",
+    "value": 1
+   },
+   {
+    "kind": "next_stamina_pen",
+    "value": 1
+   }
+  ],
+  "up": {
+   "value": 0
+  },
+  "desc": "本回合伤害 +50%，下回合肉体 -1。"
+ },
+ {
+  "id": "zhu_ji_dan",
+  "name": "筑基丹",
+  "type": "skill",
+  "element": "earth",
+  "cost": 1,
+  "res": "rou",
+  "sub": "potion",
+  "rarity": "rare",
+  "school": "dan",
+  "art": "art_wuxing",
+  "effects": [
+   {
+    "kind": "stamina_max",
+    "value": 1
+   }
+  ],
+  "up": {
+   "value": 0
+  },
+  "desc": "本场战斗肉体上限 +1，长期收益。"
+ },
+ {
+  "id": "yin_zhen",
+  "name": "银针",
+  "type": "attack",
+  "element": "metal",
+  "cost": 1,
+  "res": "rou",
+  "rarity": "basic",
+  "school": "dan",
+  "art": "art_slash",
+  "effects": [
+   {
+    "kind": "damage",
+    "value": 6
+   }
+  ],
+  "up": {
+   "value": 3
+  },
+  "desc": "扎穴透骨，一针六分。"
+ },
+ {
+  "id": "yao_chu",
+  "name": "药杵",
+  "type": "attack",
+  "element": "earth",
+  "cost": 2,
+  "res": "rou",
+  "rarity": "common",
+  "school": "dan",
+  "art": "art_reflect",
+  "effects": [
+   {
+    "kind": "damage",
+    "value": 11
+   }
+  ],
+  "up": {
+   "value": 4
+  },
+  "desc": "捣药的石杵，砸下去也是凶器。"
+ },
+ {
+  "id": "jian_yao",
+  "name": "煎药",
+  "type": "skill",
+  "element": "fire",
+  "cost": 1,
+  "res": "ling",
+  "rarity": "common",
+  "school": "dan",
+  "art": "art_burn",
+  "effects": [
+   {
+    "kind": "draw",
+    "value": 2
+   }
+  ],
+  "up": {
+   "value": 1
+  },
+  "desc": "煎一炉药，手牌多起来。"
+ },
+ {
+  "id": "ding_fei",
+  "name": "鼎沸",
+  "type": "cultivate",
+  "element": "earth",
+  "cost": 2,
+  "res": "rou",
+  "rarity": "rare",
+  "school": "ti",
+  "art": "art_charge",
+  "effects": [
+   {
+    "kind": "apply_self",
+    "status": "strength",
+    "value": 3
+   },
+   {
+    "kind": "heal",
+    "value": 5
+   }
+  ],
+  "up": {
+   "value": 1
+  },
+  "desc": "气血沸腾：本场攻击 +3，回 5 血。"
+ },
+ {
+  "id": "beng_shan",
+  "name": "崩山击",
+  "type": "attack",
+  "element": "earth",
+  "cost": 2,
+  "res": "rou",
+  "rarity": "rare",
+  "school": "ti",
+  "art": "art_reflect",
+  "effects": [
+   {
+    "kind": "damage",
+    "value": 14
+   },
+   {
+    "kind": "apply_enemy",
+    "status": "break",
+    "value": 2
+   }
+  ],
+  "up": {
+   "value": 5
+  },
+  "desc": "一击崩山，附带 2 层破甲。"
+ },
+ {
+  "id": "xu_shi",
+  "name": "蓄势",
+  "type": "skill",
+  "element": "earth",
+  "cost": 1,
+  "res": "rou",
+  "rarity": "common",
+  "school": "ti",
+  "art": "art_guard",
+  "effects": [
+   {
+    "kind": "block",
+    "value": 8
+   },
+   {
+    "kind": "apply_self",
+    "status": "strength",
+    "value": 1
+   }
+  ],
+  "up": {
+   "value": 3
+  },
+  "desc": "护 8，同时蓄一分力。"
+ },
+ {
+  "id": "tai_xu",
+  "name": "太虚焚天决",
+  "type": "attack",
+  "element": "fire",
+  "cost": 3,
+  "res": "ling",
+  "rarity": "rare",
+  "school": "fa",
+  "art": "art_burn",
+  "effects": [
+   {
+    "kind": "damage",
+    "value": 22
+   },
+   {
+    "kind": "apply_enemy",
+    "status": "burn",
+    "value": 3
+   }
+  ],
+  "up": {
+   "value": 8
+  },
+  "desc": "真火焚天，一击 22 并灼烧 3 层。"
+ },
+ {
+  "id": "huo_dun",
+  "name": "火遁",
+  "type": "skill",
+  "element": "fire",
+  "cost": 1,
+  "res": "ling",
+  "rarity": "common",
+  "school": "fa",
+  "art": "art_guard",
+  "effects": [
+   {
+    "kind": "block",
+    "value": 7
+   },
+   {
+    "kind": "draw",
+    "value": 1
+   }
+  ],
+  "up": {
+   "value": 3
+  },
+  "desc": "以火化盾，护 7 抽 1。"
+ },
+ {
+  "id": "ning_hun",
+  "name": "凝魂",
+  "type": "cultivate",
+  "element": "water",
+  "cost": 1,
+  "res": "ling",
+  "rarity": "basic",
+  "school": "hun",
+  "art": "art_meditate",
+  "effects": [
+   {
+    "kind": "apply_self",
+    "status": "soul",
+    "value": 2
+   }
+  ],
+  "up": {
+   "value": 1
+  },
+  "desc": "魂力 +2（「魄散」每层多 4 点伤害）。"
+ },
+ {
+  "id": "shen_shi",
+  "name": "神识压制",
+  "type": "skill",
+  "element": "water",
+  "cost": 1,
+  "res": "ling",
+  "rarity": "common",
+  "school": "hun",
+  "art": "art_charge",
+  "effects": [
+   {
+    "kind": "apply_enemy",
+    "status": "weak",
+    "value": 2
+   },
+   {
+    "kind": "draw",
+    "value": 1
+   }
+  ],
+  "up": {
+   "value": 1
+  },
+  "desc": "神识锁定：虚弱 2 层，抽 1。"
+ },
+ {
+  "id": "po_san",
+  "name": "魄散",
+  "type": "attack",
+  "element": "water",
+  "cost": 2,
+  "res": "ling",
+  "rarity": "rare",
+  "school": "hun",
+  "art": "art_rain",
+  "effects": [
+   {
+    "kind": "soul_burst",
+    "value": 6,
+    "per": 4
+   }
+  ],
+  "up": {
+   "value": 3
+  },
+  "desc": "6 点 + 每层魂力 4 点，打完魂力清零。"
+ },
+ {
+  "id": "you_ming",
+  "name": "幽明步",
+  "type": "skill",
+  "element": "water",
+  "cost": 0,
+  "res": "ling",
+  "rarity": "common",
+  "school": "hun",
+  "art": "art_combo",
+  "effects": [
+   {
+    "kind": "block",
+    "value": 4
+   },
+   {
+    "kind": "apply_self",
+    "status": "soul",
+    "value": 1
+   }
+  ],
+  "up": {
+   "value": 2
+  },
+  "desc": "零费：护 4，魂力 +1。"
+ },
+ {
+  "id": "cui_feng",
+  "name": "淬锋",
+  "type": "cultivate",
+  "element": "metal",
+  "cost": 1,
+  "res": "rou",
+  "rarity": "basic",
+  "school": "qi",
+  "art": "art_bladebox",
+  "effects": [
+   {
+    "kind": "apply_self",
+    "status": "edge",
+    "value": 2
+   }
+  ],
+  "up": {
+   "value": 1
+  },
+  "desc": "锋锐 +2：兵器每段伤害 +2，越打越利。"
+ },
+ {
+  "id": "duan_qi",
+  "name": "锻器",
+  "type": "skill",
+  "element": "metal",
+  "cost": 1,
+  "res": "rou",
+  "rarity": "common",
+  "school": "qi",
+  "art": "art_reflect",
+  "effects": [
+   {
+    "kind": "block",
+    "value": 6
+   },
+   {
+    "kind": "weapon_uses",
+    "value": 1
+   }
+  ],
+  "up": {
+   "value": 2
+  },
+  "desc": "护 6，所有兵器次数 +1。"
+ },
+ {
+  "id": "wan_qi",
+  "name": "万器朝宗",
+  "type": "attack",
+  "element": "metal",
+  "cost": 3,
+  "res": "rou",
+  "rarity": "rare",
+  "school": "qi",
+  "art": "art_rain",
+  "effects": [
+   {
+    "kind": "weapon_barrage",
+    "value": 8
+   }
+  ],
+  "up": {
+   "value": 4
+  },
+  "desc": "每把兵器各打 8 点（含锋锐）。"
+ },
+ {
+  "id": "merge_torn",
+  "name": "撕裂·斩",
+  "type": "attack",
+  "element": "none",
+  "cost": 2,
+  "rarity": "uncommon",
+  "school": "merge",
+  "art": "art_slash",
+  "merge_base": "torn",
+  "effects": [
+   {
+    "kind": "damage",
+    "value": 9
+   },
+   {
+    "kind": "apply_enemy",
+    "status": "break",
+    "value": 2
+   }
+  ],
+  "up": {
+   "value": 3
+  },
+  "desc": "合卡产物：物理撕裂。"
+ },
+ {
+  "id": "merge_burn",
+  "name": "灼烧·符",
+  "type": "attack",
+  "element": "fire",
+  "cost": 2,
+  "rarity": "uncommon",
+  "school": "merge",
+  "art": "art_burn",
+  "merge_base": "burn",
+  "effects": [
+   {
+    "kind": "damage",
+    "value": 8
+   },
+   {
+    "kind": "apply_enemy",
+    "status": "burn",
+    "value": 2
+   }
+  ],
+  "up": {
+   "value": 3
+  },
+  "desc": "合卡产物：火之灼烧。"
+ },
+ {
+  "id": "merge_freeze",
+  "name": "冰封·印",
+  "type": "skill",
+  "element": "water",
+  "cost": 2,
+  "rarity": "uncommon",
+  "school": "merge",
+  "art": "art_meditate",
+  "merge_base": "freeze",
+  "effects": [
+   {
+    "kind": "block",
+    "value": 8
+   },
+   {
+    "kind": "apply_enemy",
+    "status": "weak",
+    "value": 2
+   }
+  ],
+  "up": {
+   "value": 3
+  },
+  "desc": "合卡产物：水之冰封。"
+ },
+ {
+  "id": "merge_poison",
+  "name": "中毒·囊",
+  "type": "skill",
+  "element": "none",
+  "cost": 2,
+  "rarity": "uncommon",
+  "school": "merge",
+  "art": "art_poison",
+  "merge_base": "poison",
+  "effects": [
+   {
+    "kind": "apply_enemy",
+    "status": "poison",
+    "value": 4
+   }
+  ],
+  "up": {
+   "value": 2
+  },
+  "desc": "合卡产物：木之中毒。"
+ },
+ {
+  "id": "merge_sink",
+  "name": "沉坠·鼎",
+  "type": "attack",
+  "element": "earth",
+  "cost": 2,
+  "rarity": "uncommon",
+  "school": "merge",
+  "art": "art_wuxing",
+  "merge_base": "sink",
+  "effects": [
+   {
+    "kind": "damage",
+    "value": 10
+   },
+   {
+    "kind": "apply_enemy",
+    "status": "weak",
+    "value": 1
+   }
+  ],
+  "up": {
+   "value": 4
+  },
+  "desc": "合卡产物：土之沉坠。"
+ },
+ {
+  "id": "merge_edge",
+  "name": "淬锋·刃",
+  "type": "attack",
+  "element": "metal",
+  "cost": 2,
+  "rarity": "uncommon",
+  "school": "merge",
+  "art": "art_bladebox",
+  "merge_base": "edge",
+  "effects": [
+   {
+    "kind": "damage",
+    "value": 8
+   },
+   {
+    "kind": "apply_self",
+    "status": "edge",
+    "value": 2
+   }
+  ],
+  "up": {
+   "value": 3
+  },
+  "desc": "合卡产物：金之淬锋。"
+ }
  ]
 }

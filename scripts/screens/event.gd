@@ -139,6 +139,9 @@ func _apply_effect(eff: Dictionary) -> Array:
 	if eff.has("refill_weapons"):
 		G.refill_weapons()
 		lines.append("兵器尽数归匣，次数复满")
+	if eff.has("memory_fragment"):
+		var n := int(eff["memory_fragment"])
+		lines.append(G.memory_fragment(n if n > 0 else 2))
 	if lines.is_empty():
 		lines.append("风过无痕，什么也没有发生。")
 	return lines

@@ -113,7 +113,7 @@ func _build_scene() -> void:
 	turn_lbl.z_index = 7
 	add_child(turn_lbl)
 	var fd: Dictionary = G.floor_def()
-	floor_lbl = UIKit.mk_label("%d / 8 层 · %s" % [G.floor_no, fd["name"]], 20, Color("d8c49a"))
+	floor_lbl = UIKit.mk_label("%d / %d 岛 · %s" % [G.floor_no, G.ISLAND_COUNT, fd["name"]], 20, Color("d8c49a"))
 	floor_lbl.position = Vector2(1436, 86)
 	floor_lbl.z_index = 7
 	add_child(floor_lbl)
@@ -373,7 +373,11 @@ func _on_card_clicked(cv) -> void:
 	if idx < 0:
 		return
 	if not logic.can_play(idx):
-		_float_text("灵力不足" if int(logic.hand[idx]["cost"]) > logic.energy else "体力不足", cv.global_position + Vector2(50, -10), UIKit.C["bad"], 26)
+		var card_ref: Dictionary = logic.hand[idx]
+		var msg := "灵力不足"
+		if logic.cost_res(card_ref) == "rou":
+			msg = "肉体不足" if int(logic.stamina_max) > 0 else "无肉身 · 丹术不施"
+		_float_text(msg, cv.global_position + Vector2(50, -10), UIKit.C["bad"], 26)
 		_shake(cv, 6.0)
 		return
 	if sel_idx == idx:
@@ -557,7 +561,10 @@ func _on_battle_end() -> void:
 	busy = true
 	await _wait(0.9)
 	if logic.won:
-		G.hp = logic.hp
+		G.hp = maxi(1, logic.hp)
+		# 灵气回收：入账 + 怨念志击杀计数
+		if G.pending_spirit.size() > 0:
+			G.gain_spirit(G.pending_spirit)
 		var ph: int = G.relic_sum("post_battle_heal")
 		if ph > 0:
 			G.heal(ph)
@@ -567,8 +574,10 @@ func _on_battle_end() -> void:
 		else:
 			G.main.goto("reward")
 	else:
+		# P5 重置即叙事：死亡不是失败重来，是幻境崩溃后再入本岛
 		G.hp = 0
 		G.run_over = true
+		G.run_lost = true
 		G.clear_save()
 		G.register_defeat()
 		G.main.goto("result", {"won": false})
@@ -907,10 +916,14 @@ class _Hud extends Control:
 		var hp_tw: float = UIKit.text_size(hp_txt, 18).x
 		draw_rect(Rect2(hp_r.end.x - hp_tw - 20.0, hp_r.position.y + 4, hp_tw + 14.0, 18), Color(0.10, 0.03, 0.02, 0.42))
 		UIKit.draw_text(self, hp_txt, Vector2(hp_r.end.x - 12.0 - hp_tw, hp_r.position.y + 19), 18, Color("fff0d8"))
-		# 体力条
+		# 肉体条（原「体力」，L1 正名）
 		var st_r := Rect2(348, 76, 250, 26)
-		UIKit.draw_bar(self, st_r, float(lg.stamina) / float(max(1, lg.stamina_max)), UIKit.C["stamina"], UIKit.C["stamina_hi"])
-		UIKit.draw_text_c(self, "体力 %d / %d" % [lg.stamina, lg.stamina_max], st_r.get_center() + Vector2(0, -1), 18, Color("fff0d8"))
+		var st_ratio := 1.0 if lg.stamina_max <= 0 else float(lg.stamina) / float(lg.stamina_max)
+		UIKit.draw_bar(self, st_r, st_ratio, UIKit.C["stamina"], UIKit.C["stamina_hi"])
+		var st_lbl := "肉体 %d / %d" % [lg.stamina, lg.stamina_max]
+		if lg.stamina_max <= 0:
+			st_lbl = "肉体 — 无肉身"
+		UIKit.draw_text_c(self, st_lbl, st_r.get_center() + Vector2(0, -1), 18, Color("fff0d8"))
 		# 灵力（独立小底座）
 		_chip_base(Rect2(610, 44, 152, 38), Color("3a2242"))
 		draw_texture_rect(UIKit.icon("ic_qi"), Rect2(618, 48, 30, 30), false)
@@ -920,13 +933,32 @@ class _Hud extends Control:
 		draw_texture_rect(UIKit.icon("ic_shield"), Rect2(780, 48, 30, 30), false)
 		var bcol: Color = UIKit.C["shield_hi"] if lg.block > 0 else UIKit.C["text_dim"]
 		UIKit.draw_text(self, "护盾 %d" % lg.block, Vector2(814, 70), 22, bcol)
-		# 玩家状态徽记
-		var x := 1000.0
-		for key in ["strength", "burn", "poison", "weak", "break", "thorns"]:
+		# 玩家状态徽记（第一排最多 4 枚，其余落到第二排，不压气血条）
+		var keys := ["strength", "charge", "edge", "soul", "burn", "poison", "weak", "break", "thorns", "elem_boost"]
+		var slot_i := 0
+		for key in keys:
 			var v: int = int(lg.status.get(key, 0))
 			if v > 0:
-				UIKit.draw_status_chip(self, Rect2(x, 47, 38, 38), key, v)
-				x += 44.0
+				var cx2 := 1000.0 + float(slot_i % 4) * 44.0
+				var cy2 := 47.0 if slot_i < 4 else 92.0
+				UIKit.draw_status_chip(self, Rect2(cx2, cy2, 38, 38), key, v)
+				slot_i += 1
+		# 丹修：药力 / 丹毒（接在状态之后）
+		var dx := 1000.0 + float(slot_i % 4) * 44.0
+		var dy := 47.0 if slot_i < 4 else 92.0
+		if int(lg.power) > 0:
+			UIKit.draw_status_chip(self, Rect2(dx, dy, 38, 38), "power", int(lg.power))
+			slot_i += 1
+			dx += 44.0
+		if int(lg.toxin) > 0:
+			if slot_i >= 4 and dy < 92.0:
+				dy = 92.0
+				dx = 1000.0
+			UIKit.draw_status_chip(self, Rect2(dx, dy, 38, 38), "toxin", int(lg.toxin))
+			dx += 44.0
+		# 受制（拖拽）：文字提示放第二排右端
+		if int(lg.drag_pen) > 0:
+			UIKit.draw_text(self, "受制 · 少抽 %d" % int(lg.drag_pen), Vector2(1200, 120), 18, Color("d88a5a"))
 		# 天劫印记
 		if G.asc > 1:
 			var lbl := "天劫 %d" % G.asc
@@ -954,9 +986,9 @@ class _Orbs extends Control:
 		var pc := Vector2(1817, 877)
 		UIKit.draw_text_c(self, "灵力", pc + Vector2(0, -14), 22, Color("f6e6ee"))
 		UIKit.draw_text_c(self, "%d/%d" % [lg.energy, lg.energy_max], pc + Vector2(0, 14), 26, Color("ffe0ea"))
-		# 橙球：体力
+		# 橙球：肉体
 		var oc := Vector2(1675, 959)
-		UIKit.draw_text_c(self, "体力", oc + Vector2(0, -14), 22, Color("fbead2"))
+		UIKit.draw_text_c(self, "肉体", oc + Vector2(0, -14), 22, Color("fbead2"))
 		UIKit.draw_text_c(self, "%d/%d" % [lg.stamina, lg.stamina_max], oc + Vector2(0, 14), 26, Color("fff0d0"))
 
 
@@ -1153,7 +1185,7 @@ class _EnemyPlaque extends Control:
 		var rank_tag: String = ""
 		match lg.enemy_rank:
 			"elite": rank_tag = "[精英] "
-			"boss": rank_tag = "[塔主] "
+			"boss": rank_tag = "[岛主] "
 			_: rank_tag = ""
 		var nm: String = rank_tag + lg.enemy_name
 		# 元素图标加菱形衬底，避免小图标糊成一个点

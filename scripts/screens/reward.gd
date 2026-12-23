@@ -93,7 +93,7 @@ func _leave() -> void:
 
 
 func _draw() -> void:
-	UIKit.draw_screen_header(self, "战斗胜利", "第 %d 层 · %s" % [G.floor_no, G.floor_def()["name"]])
+	UIKit.draw_screen_header(self, "拼回一片", "第 %d 岛 · %s" % [G.floor_no, G.floor_def()["name"]])
 	# 灵石
 	var gx := 960.0 - 120.0
 	if relic_gained != "":

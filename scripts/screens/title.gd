@@ -29,14 +29,14 @@ func _build_title() -> void:
 	holder.size = Vector2(900, 330)
 	add_child(holder)
 	# 副标题
-	var sub := UIKit.mk_label("像素修仙 · 卡牌登塔", 30, UIColor_gold(), true)
+	var sub := UIKit.mk_label("像素修仙 · 卡牌入幻境", 30, UIColor_gold(), true)
 	sub.position = Vector2(160, 540)
 	add_child(sub)
-	var tag := UIKit.mk_label("镇妖塔中 · 五行相克 · 一剑镇妖", 24, UIKit.C["text_dim"], true)
+	var tag := UIKit.mk_label("六岛浮空 · 五行相克 · 一念入局", 24, UIKit.C["text_dim"], true)
 	tag.position = Vector2(160, 590)
 	add_child(tag)
 	# 底部版本信息
-	var ver := UIKit.mk_label("初卷 · 山门试炼", 20, Color(0.72, 0.65, 0.55, 0.8), true)
+	var ver := UIKit.mk_label("卷一 · 幻境初开", 20, Color(0.72, 0.65, 0.55, 0.8), true)
 	ver.position = Vector2(164, 1010)
 	add_child(ver)
 
@@ -62,6 +62,12 @@ func _build_buttons() -> void:
 	b3.position = Vector2(160, y + 208)
 	b3.pressed.connect(func(): get_tree().quit())
 	add_child(b3)
+
+	# 怨念志入口（图鉴）
+	var b4 := UIKit.make_button("怨念志", Vector2(240, 70), 28, "copper")
+	b4.position = Vector2(576, y + 208)
+	b4.pressed.connect(func(): G.main.goto("codex"))
+	add_child(b4)
 
 	deck_btn = b3
 

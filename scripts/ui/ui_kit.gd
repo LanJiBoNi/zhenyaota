@@ -28,8 +28,15 @@ const C := {
 	"bad": Color("e05a4a"),
 }
 
+const ELEM_ICON := {
+	"metal": "ic_metal", "wood": "ic_wood", "water": "ic_water",
+	"fire": "ic_fire", "earth": "ic_earth", "none": "ic_qi",
+}
+
 var font: Font
 var _tex_cache: Dictionary = {}
+var _icon_cache: Dictionary = {}
+var _elem_cache: Dictionary = {}
 
 
 func _ready() -> void:
@@ -48,12 +55,16 @@ func tex(path: String) -> Texture2D:
 
 
 func icon(name: String) -> Texture2D:
-	return tex("icons/%s.png" % name)
+	# 图标在 _draw() 里被高频取用：按名缓存，避免每次拼字符串 + 查纹理
+	if not _icon_cache.has(name):
+		_icon_cache[name] = tex("icons/%s.png" % name)
+	return _icon_cache[name]
 
 
 func element_icon(elem: String) -> Texture2D:
-	var m := {"metal": "ic_metal", "wood": "ic_wood", "water": "ic_water", "fire": "ic_fire", "earth": "ic_earth"}
-	return icon(m.get(elem, "ic_qi"))
+	if not _elem_cache.has(elem):
+		_elem_cache[elem] = icon(ELEM_ICON.get(elem, "ic_qi"))
+	return _elem_cache[elem]
 
 
 func mk_label(text: String, fsize: int, color: Color = C["text"], with_shadow: bool = true) -> Label:

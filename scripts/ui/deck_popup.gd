@@ -11,7 +11,16 @@ const PAGE_SIZE := 12
 
 const SORTS := [["default", "默认"], ["cost", "费用"], ["type", "类型"], ["rarity", "稀有度"]]
 const FILTERS := [["all", "全部"], ["attack", "攻击"], ["skill", "技能"], ["cultivate", "修行"]]
-const SCHOOL_CHIPS := [["all", "全流派"], ["sword", "剑气"], ["guard", "护盾"], ["dot", "毒灼"], ["wu", "五行"], ["draw", "抽牌"]]
+const SCHOOL_CHIPS := [["all", "全流派"], ["sword", "剑气"], ["guard", "护盾"], ["dot", "毒灼"], ["wu", "五行"], ["draw", "抽牌"], ["dan", "丹药"], ["hun", "魂术"], ["ti", "体术"], ["qi", "器术"], ["fa", "术法"], ["merge", "合卡"]]
+
+
+# 流派筛选条：以 G.SCHOOL_NAMES / G.SCHOOL_ORDER 为唯一真源，末尾补合卡
+func _school_chips() -> Array:
+	var out: Array = [["all", "全流派"]]
+	for s in G.SCHOOL_ORDER:
+		out.append([s, G.SCHOOL_NAMES.get(s, s)])
+	out.append(["merge", G.SCHOOL_NAMES.get("merge", "合卡")])
+	return out
 
 var entries: Array = []
 var title_text := "牌组"
@@ -165,7 +174,7 @@ func _rebuild() -> void:
 		fx += 108.0
 	# 流派筛选（第二行）
 	var scx := x0 + 60.0
-	for it in SCHOOL_CHIPS:
+	for it in _school_chips():
 		var chip3 := _Chip.new()
 		chip3.text = it[1]
 		chip3.active = school_key == it[0]

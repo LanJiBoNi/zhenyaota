@@ -2,16 +2,16 @@
   "events": [
     {
       "id": "well", "title": "古井宝光", "bg": "event_bg.png",
-      "text": "荒废道观后有一口古井，云气回旋，井底隐有金光闪动，似有前人留下的宝物。",
+      "text": "浮岛边沿有一口废井，云气回旋，井底隐有金光闪动。这幻境里的一物一景，都是谁留下的？",
       "options": [
-        {"label": "下井取宝", "hint": "失去 6 点气血，获得 35 灵石", "effect": {"hp": -6, "gold": 35}},
-        {"label": "投石求愿", "hint": "消耗 15 灵石，回复 14 点气血", "effect": {"gold": -15, "hp": 14}, "need_gold": 15},
+        {"label": "下井取物", "hint": "失去 6 点气血，获得 35 灵石", "effect": {"hp": -6, "gold": 35}},
+        {"label": "投石问路", "hint": "消耗 15 灵石，回复 14 点气血", "effect": {"gold": -15, "hp": 14}, "need_gold": 15},
         {"label": "转身离去", "hint": "什么也没有发生", "effect": {}}
       ]
     },
     {
       "id": "sword_grave", "title": "断剑冢", "bg": "event_bg.png",
-      "text": "山下插满断剑残刃，剑意冲天。最中央那柄断剑仍在嗡鸣，似在等待有缘人。",
+      "text": "岛心插满断剑残刃，剑意冲天。最中央那柄断剑仍在嗡鸣 —— 执念未散，它曾是某个人的剑。",
       "options": [
         {"label": "取剑悟道", "hint": "随机升级一张牌，失去 5 点气血", "effect": {"hp": -5, "upgrade_random": true}},
         {"label": "收取残铁", "hint": "获得 25 灵石", "effect": {"gold": 25}},
@@ -19,8 +19,8 @@
       ]
     },
     {
-      "id": "immortal", "title": "云中仙者", "bg": "event_bg.png",
-      "text": "白云中走来一位白发仙者，笑看你求取何物。他只可传你一门机缘。",
+      "id": "immortal", "title": "云中旧影", "bg": "event_bg.png",
+      "text": "白云深处走来一位白发旧影，看不清面目。他笑看你，只说可传你一样东西 —— 像是你曾认识的人。",
       "options": [
         {"label": "求强身之法", "hint": "最大气血 +8", "effect": {"max_hp": 8}},
         {"label": "求一式剑诀", "hint": "获得卡牌「万剑归宗」", "effect": {"add_card": "wan_jian"}},
@@ -29,28 +29,37 @@
     },
     {
       "id": "herb_cliff", "title": "采药处", "bg": "event_bg.png",
-      "text": "石壁上生着大片灵药，其光隐约，此处山气深重，取之难。",
+      "text": "石壁上生着大片灵药，其光隐约。药味混着旧年的烟火气 —— 有人在此住过很久。",
       "options": [
         {"label": "小心取药", "hint": "回复 16 点气血", "effect": {"hp": 16}},
         {"label": "全部收取", "hint": "获得卡牌「回春术」，回复 5 点气血", "effect": {"add_card": "hui_chun", "hp": 5}}
       ]
     },
     {
-      "id": "stele", "title": "残石悟道", "bg": "event_bg.png",
-      "text": "古道边立着一块残石，石文古旧，隐约道出五行相克之理。",
+      "id": "stele", "title": "残碑悟道", "bg": "event_bg.png",
+      "text": "断碑岛上立着一块残石，碑文半朽，隐约道出五行相生相克之理。碑阴刻着一行小字，已被磨平。",
       "options": [
         {"label": "静心悟道", "hint": "随机升级一张牌", "effect": {"upgrade_random": true}},
-        {"label": "细读石文", "hint": "获得 25 灵石", "effect": {"gold": 25}},
+        {"label": "细读碑文", "hint": "获得 25 灵石", "effect": {"gold": 25}},
         {"label": "以血喂石", "hint": "最大气血 +10，失去 8 点气血", "effect": {"max_hp": 10, "hp": -8}}
       ]
     },
     {
       "id": "armory", "title": "废弃兵器冢", "bg": "event_bg.png",
-      "text": "山坳里半埋着旧年兵冢，断剑残戟间尚有一件兵器未失锋锐，只是取之须费气力。",
+      "text": "山坳里半埋着旧年兵冢，断剑残戟间尚有一件未失锋锐。匠魂不甘，它到死都在磨这一件。",
       "options": [
         {"label": "拔出那件兵器", "hint": "获得一件随机兵器，失去 7 点气血", "effect": {"add_weapon": "random", "hp": -7}},
         {"label": "拾些碎铜", "hint": "获得 30 灵石", "effect": {"gold": 30}},
         {"label": "将兵刃磨一遍", "hint": "所有兵器次数补满", "effect": {"refill_weapons": true}}
+      ]
+    },
+    {
+      "id": "memory", "title": "记忆碎片", "bg": "event_bg.png",
+      "text": "雾里浮着一片青绿微光，像一小段被人忘掉的日子。伸手去触，指尖一暖 —— 那是你自己的一部分。",
+      "options": [
+        {"label": "拾起这片光", "hint": "木灵气 +2（木只从记忆里出）", "effect": {"memory_fragment": 2}},
+        {"label": "拾起并细看", "hint": "木灵气 +3，失去 4 点气血", "effect": {"memory_fragment": 3, "hp": -4}},
+        {"label": "不敢去碰", "hint": "什么也没有发生", "effect": {}}
       ]
     }
   ]

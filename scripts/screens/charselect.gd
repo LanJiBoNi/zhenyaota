@@ -4,12 +4,15 @@ extends Control
 const CW := 400.0
 const CH := 600.0
 const FY := 200.0
-const FX := [150.0, 600.0]
+const FX := [150.0]
+## 缩略格：2 列 × 3 行，贴在信息板左侧
+const THUMB := {"x": 580.0, "y": 200.0, "w": 200.0, "h": 190.0, "gap_x": 10.0, "gap_y": 10.0, "cols": 2}
 
 var params: Dictionary = {}
 var sel_id := "xueyi"
 var asc_sel := 1
 var _frames: Array = []
+var _big: _Frame = null
 var _asc_btns: Array = []
 var _toast_lbl: Label
 var _t := 0.0
@@ -37,13 +40,26 @@ func _ready() -> void:
 
 
 func _build_frames() -> void:
+	# 大立绘：只画当前选中者
+	_big = _Frame.new()
+	_big.scr = self
+	_big.cid = sel_id
+	_big.position = Vector2(FX[0], FY)
+	_big.size = Vector2(CW, CH)
+	add_child(_big)
+	_frames.append(_big)
+	# 缩略格：六人在此切换
+	var cols: int = int(THUMB["cols"])
 	for i in G.char_order.size():
 		var id: String = G.char_order[i]
 		var f := _Frame.new()
 		f.scr = self
 		f.cid = id
-		f.position = Vector2(FX[i] if i < FX.size() else 150.0 + i * 450.0, FY)
-		f.size = Vector2(CW, CH)
+		f.mini = true
+		f.position = Vector2(
+			float(THUMB["x"]) + float(i % cols) * (float(THUMB["w"]) + float(THUMB["gap_x"])),
+			float(THUMB["y"]) + float(i / cols) * (float(THUMB["h"]) + float(THUMB["gap_y"])))
+		f.size = Vector2(float(THUMB["w"]), float(THUMB["h"]))
 		add_child(f)
 		_frames.append(f)
 
@@ -70,7 +86,7 @@ func _refresh_asc() -> void:
 
 
 func _build_buttons() -> void:
-	var enter := UIKit.make_button("入 塔", Vector2(360, 92), 40, "gold")
+	var enter := UIKit.make_button("入 幻 境", Vector2(360, 92), 36, "gold")
 	enter.position = Vector2(1050, 928)
 	enter.pressed.connect(_on_enter)
 	add_child(enter)
@@ -90,9 +106,14 @@ func _on_asc(lv: int) -> void:
 
 func _on_pick(id: String) -> void:
 	if not G.char_unlocked(id):
-		_toast("此角色尚未解锁 · 通关一次妖塔即可启用")
+		_toast("此角色尚未解锁 · 走完一境即可启用")
 		return
 	sel_id = id
+	if _big != null:
+		_big.cid = id
+		_big.queue_redraw()
+	for f in _frames:
+		f.queue_redraw()
 	queue_redraw()
 
 
@@ -136,8 +157,7 @@ func _step_char(d: int) -> void:
 	for k in n:
 		i = (i + d + n) % n
 		if G.char_unlocked(G.char_order[i]):
-			sel_id = G.char_order[i]
-			queue_redraw()
+			_on_pick(G.char_order[i])
 			return
 
 
@@ -147,7 +167,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	UIKit.draw_screen_header(self, "择 人 入 塔", "一夜霜风 · 八层妖塔 · 只待一人")
+	UIKit.draw_screen_header(self, "择 人 入 幻 境", "一夜霜风 · 六岛浮空 · 只待一人")
 	var c: Dictionary = G.char_def(sel_id)
 	# ---- 右侧信息板 ----
 	var pr := Rect2(1050, FY, 740, CH)
@@ -223,15 +243,16 @@ func _draw() -> void:
 		var extra: Array = rules.slice(1)
 		UIKit.draw_text(self, "· " + " · ".join(extra), Vector2(1050, 898), 19, Color("c8934e"))
 	# ---- 左下进度 ----
-	UIKit.draw_text(self, "已通关 %d 次 · 最深 %d 层 · 角色 %d / %d" % [G.clears, G.best_floor, G.unlocked_chars.size(), G.char_order.size()],
+	UIKit.draw_text(self, "已通关 %d 次 · 最远 %d 岛 · 角色 %d / %d" % [G.clears, G.best_floor, G.unlocked_chars.size(), G.char_order.size()],
 		Vector2(150, 862), 22, Color(0.74, 0.64, 0.52, 0.95))
-	UIKit.draw_text(self, "← → 切换角色 · Esc 返回 · Enter 入塔", Vector2(150, 904), 20, Color(0.62, 0.54, 0.46, 0.85))
+	UIKit.draw_text(self, "← → 切换角色 · Esc 返回 · Enter 入幻境", Vector2(150, 904), 20, Color(0.62, 0.54, 0.46, 0.85))
 
 
 ## 单个角色立绘框
 class _Frame extends Control:
 	var scr
 	var cid := ""
+	var mini := false
 	var _hover := false
 
 	func _init() -> void:
@@ -255,6 +276,9 @@ class _Frame extends Control:
 		var selected: bool = scr.sel_id == cid
 		var unlocked: bool = G.char_unlocked(cid)
 		var t: float = scr._t
+		if mini:
+			_draw_mini(c, selected, unlocked, t)
+			return
 		# 选中光晕
 		if selected:
 			var a := 0.24 + 0.10 * sin(t * 3.2)
@@ -297,4 +321,41 @@ class _Frame extends Control:
 			draw_rect(Rect2(lc.x - 20, lc.y - 10, 40, 32), Color("9a7444"))
 			draw_rect(Rect2(lc.x - 20, lc.y - 10, 40, 3), Color("d8ac6e"))
 			draw_rect(Rect2(lc.x - 3, lc.y + 1, 6, 14), Color("2a1a12"))
-			UIKit.draw_text_c(self, "通关一次妖塔解锁", Vector2(size.x * 0.5, size.y * 0.44 + 58), 22, Color("e0c090"))
+			UIKit.draw_text_c(self, "走完一境解锁", Vector2(size.x * 0.5, size.y * 0.44 + 58), 22, Color("e0c090"))
+
+	func _draw_mini(c: Dictionary, selected: bool, unlocked: bool, t: float) -> void:
+		if selected:
+			var a := 0.26 + 0.10 * sin(t * 3.2)
+			draw_rect(Rect2(-7, -7, size.x + 14, size.y + 14), Color(1.0, 0.82, 0.45, a))
+			draw_rect(Rect2(-4, -4, size.x + 8, size.y + 8), Color(1.0, 0.86, 0.52, a * 0.6))
+		elif _hover:
+			draw_rect(Rect2(-4, -4, size.x + 8, size.y + 8), Color(0.85, 0.62, 0.34, 0.18))
+		UIKit.draw_panel(self, Rect2(Vector2.ZERO, size), {
+			"fill": Color("1c1411"),
+			"border": UIKit.C["gold"] if selected else UIKit.C["copper"],
+			"alpha": 0.97,
+		})
+		var art := Rect2(10, 10, size.x - 20, size.y - 52)
+		var tex: Texture2D = UIKit.tex(c["sprite"])
+		var ah := art.size.y
+		var aw: float = ah * float(tex.get_width()) / float(tex.get_height())
+		var ax: float = art.position.x + (art.size.x - aw) * 0.5
+		draw_texture_rect(tex, Rect2(ax, art.position.y, aw, ah), false)
+		if not unlocked:
+			draw_rect(Rect2(ax, art.position.y, aw, ah), Color(0.03, 0.025, 0.03, 0.66))
+		draw_rect(Rect2(ax + aw * 0.16, art.end.y - 2, aw * 0.68, 2), Color(0.95, 0.72, 0.38, 0.34 if unlocked else 0.16))
+		var nr := Rect2(10, size.y - 40, size.x - 20, 32)
+		draw_rect(nr, Color(0.06, 0.045, 0.05, 0.92))
+		draw_rect(Rect2(nr.position, Vector2(nr.size.x, 2)), UIKit.C["copper_hi"] if selected else UIKit.C["copper_lo"])
+		var nm: String = str(c["name"]) if unlocked else "？ ？"
+		UIKit.draw_text_c(self, nm, Vector2(size.x * 0.5, nr.position.y + 23), 24,
+			UIKit.C["gold"] if unlocked else UIKit.C["text_dim"])
+		if selected:
+			# 选中角标：右下铜点
+			draw_rect(Rect2(size.x - 12, size.y - 12, 6, 6), UIKit.C["gold"])
+		if not unlocked:
+			var lc := Vector2(size.x * 0.5, art.position.y + art.size.y * 0.42)
+			draw_arc(lc + Vector2(0, -10), 10.0, PI, TAU, 12, Color("a8825a"), 4.0)
+			draw_rect(Rect2(lc.x - 15, lc.y - 9, 30, 24), Color("140e0b"))
+			draw_rect(Rect2(lc.x - 13, lc.y - 7, 26, 20), Color("9a7444"))
+			draw_rect(Rect2(lc.x - 2, lc.y + 1, 4, 10), Color("2a1a12"))

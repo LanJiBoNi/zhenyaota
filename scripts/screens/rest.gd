@@ -6,6 +6,7 @@ var _panel: PanelBox
 var _opts: Array = []
 var _done := false
 var _popup: DeckPopup = null
+var _merge: MergePopup = null
 var _result_text := ""
 var _cont_btn: PixelButton
 var _skip_btn: PixelButton
@@ -41,13 +42,13 @@ func _ready() -> void:
 	tip_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(tip_line)
 
-	var heal_n := int(G.max_hp * 0.3)
+	var heal_n := int(G.max_hp * 0.2)
 	var o1 := _BigOpt.new()
 	o1.title = "调息"
-	o1.desc = "回复 30%% 气血（+%d）%s" % [mini(heal_n, G.max_hp - G.hp), ("\n并打磨兵器各 1 次" if not G.weapon_items.is_empty() else "")]
+	o1.desc = "回复 20%% 气血（+%d）%s" % [mini(heal_n, G.max_hp - G.hp), ("\n并打磨兵器各 1 次" if not G.weapon_items.is_empty() else "")]
 	o1.icon_name = "ic_r_pill"
-	o1.position = Vector2(150, 170)
-	o1.size = Vector2(380, 260)
+	o1.position = Vector2(30, 160)
+	o1.size = Vector2(340, 300)
 	o1.pressed.connect(_on_rest)
 	_panel.add_child(o1)
 	_opts.append(o1)
@@ -57,19 +58,31 @@ func _ready() -> void:
 	o2.title = "淬炼"
 	o2.desc = "升级一张牌（可悟 %d 张）" % up_cnt
 	o2.icon_name = "ic_forge"
-	o2.position = Vector2(590, 170)
-	o2.size = Vector2(380, 260)
+	o2.position = Vector2(390, 160)
+	o2.size = Vector2(340, 300)
 	o2.disabled = up_cnt == 0
 	o2.pressed.connect(_on_upgrade)
 	_panel.add_child(o2)
 	_opts.append(o2)
 
+	# 合卡：选 2~3 张，第一张定主词条
+	var o3 := _BigOpt.new()
+	o3.title = "合卡"
+	var can_merge: bool = G.deck.size() >= G.MERGE_MIN_PICK
+	o3.desc = "熔 2~3 张牌为一枚产物\n第一张定词条" if can_merge else "牌组不足 %d 张" % G.MERGE_MIN_PICK
+	o3.icon_name = "ic_formation"
+	o3.position = Vector2(750, 160)
+	o3.size = Vector2(340, 300)
+	o3.disabled = not can_merge
+	o3.pressed.connect(_on_merge)
+	_panel.add_child(o3)
+	_opts.append(o3)
+
 	var skip := UIKit.make_button("不歇了，离开洞府", Vector2(380, 72), 26, "dark")
-	skip.position = Vector2(370, 508)
+	skip.position = Vector2(370, 552)
 	skip.pressed.connect(_leave)
 	_panel.add_child(skip)
 	_skip_btn = skip
-
 	# 当前状态条
 	var st := _Status.new()
 	st.position = Vector2(0, 380)
@@ -85,7 +98,7 @@ func _on_rest() -> void:
 	if _done:
 		return
 	_done = true
-	var got: int = G.heal(int(G.max_hp * 0.3))
+	var got: int = G.heal(int(G.max_hp * 0.2))
 	var wfix := _tend_weapons()
 	for o in _opts:
 		o.queue_free()
@@ -106,13 +119,36 @@ func _tend_weapons() -> int:
 
 
 func _on_upgrade() -> void:
-	if _done or _popup != null:
+	if _done or _popup != null or _merge != null:
 		return
 	_popup = DeckPopup.new().setup(G.deck, "淬炼", true, "选择一张牌 · 被选中的牌将悟道升级")
 	_popup.filter_upgradable = true
 	_popup.picked.connect(_on_upgrade_picked)
 	_popup.closed.connect(func(): _popup = null)
 	add_child(_popup)
+
+
+func _on_merge() -> void:
+	if _done or _merge != null or _popup != null:
+		return
+	_merge = MergePopup.new().setup(G.deck)
+	_merge.merged.connect(_on_merged)
+	_merge.closed.connect(func(): _merge = null)
+	add_child(_merge)
+
+
+func _on_merged(res: Dictionary) -> void:
+	_done = true
+	_merge = null
+	var nm := str(res.get("name", "合卡产物"))
+	var side := str(res.get("side_text", ""))
+	for o in _opts:
+		if is_instance_valid(o):
+			o.queue_free()
+	_opts.clear()
+	_show_result("合出一枚「%s」" % nm,
+		"主词条 %s · %d 层%s" % [str(res.get("tag", "")), int(res.get("layers", 1)),
+		("　" + side) if side != "" and side != "无副标志" else "　无副标志"])
 
 
 func _on_upgrade_picked(idx: int) -> void:
@@ -157,7 +193,7 @@ func _leave() -> void:
 
 
 func _draw() -> void:
-	UIKit.draw_screen_header(self, "洞府", "第 %d 层 · 静室" % G.floor_no)
+	UIKit.draw_screen_header(self, "打坐", "第 %d 岛 · 静室" % G.floor_no)
 
 
 func test_rest() -> void:
@@ -178,6 +214,23 @@ func test_upgrade_pick(idx: int = -1) -> void:
 
 func test_continue() -> void:
 	_leave()
+
+
+func test_merge_open() -> void:
+	_on_merge()
+
+
+func test_merge_pick(idxs: Array) -> void:
+	if _merge == null:
+		return
+	for i in idxs:
+		_merge._on_card_clicked(null, int(i))
+
+
+func test_merge_confirm() -> void:
+	if _merge == null:
+		return
+	_merge._on_confirm()
 
 
 class _BigOpt extends Control:

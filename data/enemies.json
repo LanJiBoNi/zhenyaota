@@ -1,375 +1,188 @@
 {
   "enemies": [
     {
-      "id": "funang",
-      "name": "腐囊妖",
-      "title": "妖物",
-      "sprite": "emy_funang.png",
-      "hp": [
-        38,
-        44
-      ],
-      "element": "wood",
+      "id": "liechi",
+      "name": "裂齿兽",
+      "title": "怨念",
+      "sprite": "emy_liechi.png",
+      "hp": [42, 48],
+      "element": "earth",
       "rank": "normal",
+      "grudge": "杀伐 · 暴戾",
+      "path": "体修",
+      "recycle": "earth",
+      "recycle_amount": 1,
+      "play": "高物伤 · 蓄力猛扑",
+      "play_desc": "先蓄力再猛扑，一扑半血。留护盾或用虚弱压它的蓄力。",
       "moves": [
-        {
-          "name": "毒囊吐毒",
-          "kind": "attack_debuff",
-          "dmg": 6,
-          "status": "poison",
-          "value": 2
-        },
-        {
-          "name": "藤索护体",
-          "kind": "defend",
-          "block": 6
-        },
-        {
-          "name": "扑击",
-          "kind": "attack",
-          "dmg": 8
-        }
+        {"name": "利齿", "kind": "attack", "dmg": 9},
+        {"name": "蓄力猛扑", "kind": "buff", "status": "strength", "value": 2},
+        {"name": "猛扑", "kind": "attack", "dmg": 14}
       ],
-      "mech": [
-        "cleanse"
-      ]
+      "mech": ["enrage"]
+    },
+    {
+      "id": "funang",
+      "name": "腐囊",
+      "title": "怨念",
+      "sprite": "emy_funang.png",
+      "hp": [40, 46],
+      "element": "fire",
+      "rank": "normal",
+      "grudge": "贪婪 · 妄念",
+      "path": "法修",
+      "recycle": "fire",
+      "recycle_amount": 1,
+      "play": "吸灵 · 死亡溅射",
+      "play_desc": "会抽走你的灵力；死时炸开毒血，收尾要留护盾。",
+      "splash": 8,
+      "moves": [
+        {"name": "吸灵", "kind": "drain", "dmg": 4, "drain": 1},
+        {"name": "毒囊吐毒", "kind": "attack_debuff", "dmg": 6, "status": "poison", "value": 2},
+        {"name": "肥躯扑击", "kind": "attack", "dmg": 8}
+      ],
+      "mech": ["drain", "death_splash"]
     },
     {
       "id": "kuiyan",
-      "name": "枯眼妖",
-      "title": "妖物",
+      "name": "窥目",
+      "title": "怨念",
       "sprite": "emy_kuiyan.png",
-      "hp": [
-        34,
-        40
-      ],
+      "hp": [34, 40],
       "element": "water",
       "rank": "normal",
+      "grudge": "恐惧",
+      "path": "魂修",
+      "recycle": "water",
+      "recycle_amount": 1,
+      "play": "凝视减攻 · 遮蔽视线",
+      "play_desc": "凝视让你手软，遮蔽让你下一击落空。先破隐匿再出手。",
       "moves": [
-        {
-          "name": "寒目凝视",
-          "kind": "debuff",
-          "status": "weak",
-          "value": 2
-        },
-        {
-          "name": "寒光弹",
-          "kind": "attack",
-          "dmg": 7,
-          "stealth": 1
-        },
-        {
-          "name": "寒息",
-          "kind": "attack_debuff",
-          "dmg": 5,
-          "status": "break",
-          "value": 2
-        }
+        {"name": "寒目凝视", "kind": "debuff", "status": "weak", "value": 2},
+        {"name": "遮蔽视线", "kind": "defend", "block": 6, "stealth": 1},
+        {"name": "寒光弹", "kind": "attack", "dmg": 7}
       ],
-      "mech": [
-        "stealth"
-      ]
-    },
-    {
-      "id": "liechi",
-      "name": "烈齿兽",
-      "title": "妖物",
-      "sprite": "emy_liechi.png",
-      "hp": [
-        42,
-        48
-      ],
-      "element": "metal",
-      "rank": "normal",
-      "moves": [
-        {
-          "name": "利齿",
-          "kind": "attack",
-          "dmg": 9
-        },
-        {
-          "name": "长鸣",
-          "kind": "buff",
-          "status": "strength",
-          "value": 2
-        },
-        {
-          "name": "连环击",
-          "kind": "attack",
-          "dmg": 4,
-          "hits": 2
-        }
-      ],
-      "mech": [
-        "enrage"
-      ]
-    },
-    {
-      "id": "xuemu",
-      "name": "雪目妖",
-      "title": "妖物",
-      "sprite": "emy_xuemu.png",
-      "hp": [
-        44,
-        50
-      ],
-      "element": "water",
-      "rank": "normal",
-      "moves": [
-        {
-          "name": "冰掌",
-          "kind": "attack",
-          "dmg": 8
-        },
-        {
-          "name": "雪幕",
-          "kind": "defend_debuff",
-          "block": 7,
-          "status": "weak",
-          "value": 1
-        },
-        {
-          "name": "扑击",
-          "kind": "attack",
-          "dmg": 10
-        }
-      ],
-      "mech": [
-        "armor_absorb"
-      ]
-    },
-    {
-      "id": "shimo",
-      "name": "镇魔将",
-      "title": "精英",
-      "sprite": "emy_shimo.png",
-      "hp": [
-        78,
-        86
-      ],
-      "element": "earth",
-      "rank": "elite",
-      "moves": [
-        {
-          "name": "重击",
-          "kind": "attack",
-          "dmg": 13
-        },
-        {
-          "name": "铁甲",
-          "kind": "defend",
-          "block": 10,
-          "dmg": 4,
-          "taunt": 2
-        },
-        {
-          "name": "裂地",
-          "kind": "attack_debuff",
-          "dmg": 9,
-          "status": "break",
-          "value": 2
-        },
-        {
-          "name": "蓄势",
-          "kind": "buff",
-          "status": "strength",
-          "value": 2
-        }
-      ],
-      "mech": [
-        "armor_absorb",
-        "taunt"
-      ]
+      "mech": ["stealth"]
     },
     {
       "id": "kumian",
-      "name": "凶面尸",
+      "name": "枯面",
       "title": "精英",
       "sprite": "emy_kumian.png",
-      "hp": [
-        74,
-        82
-      ],
-      "element": "fire",
+      "hp": [74, 82],
+      "element": "water",
       "rank": "elite",
+      "grudge": "执念",
+      "path": "魂修",
+      "recycle": "water",
+      "recycle_amount": 3,
+      "play": "死后复生一次 · 拖拽",
+      "play_desc": "死而不倒，会带着四成气血复生；钩索把你拖住，抽牌变少。",
+      "revive_hp": 0.4,
       "moves": [
-        {
-          "name": "钩索",
-          "kind": "attack_debuff",
-          "dmg": 8,
-          "status": "weak",
-          "value": 2
-        },
-        {
-          "name": "毒火",
-          "kind": "attack_debuff",
-          "dmg": 6,
-          "status": "burn",
-          "value": 3
-        },
-        {
-          "name": "长鸣",
-          "kind": "defend_debuff",
-          "block": 8,
-          "status": "break",
-          "value": 2
-        },
-        {
-          "name": "斩命",
-          "kind": "attack",
-          "dmg": 12
-        },
-        {
-          "name": "召来妖仆",
-          "kind": "summon",
-          "summon": {
-            "name": "血尸仆",
-            "hp": 22,
-            "dmg": 5
-          }
-        }
+        {"name": "钩索", "kind": "attack_debuff", "dmg": 8, "status": "weak", "value": 2, "drag": 1},
+        {"name": "毒火", "kind": "attack_debuff", "dmg": 6, "status": "burn", "value": 3},
+        {"name": "斩命", "kind": "attack", "dmg": 12},
+        {"name": "拖入深渊", "kind": "attack", "dmg": 5, "drag": 1}
       ],
-      "mech": [
-        "summon",
-        "enrage"
-      ]
+      "mech": ["revive", "drag"]
+    },
+    {
+      "id": "shimo",
+      "name": "断器",
+      "title": "精英",
+      "sprite": "emy_shimo.png",
+      "hp": [78, 86],
+      "element": "metal",
+      "rank": "elite",
+      "grudge": "匠魂 · 执于物",
+      "path": "器修",
+      "recycle": "metal",
+      "recycle_amount": 3,
+      "play": "护甲 · 锋刃反击",
+      "play_desc": "带甲时受击减半，锋刃反伤。先用破甲剥甲，再靠多段小额磨。",
+      "moves": [
+        {"name": "重击", "kind": "attack", "dmg": 13},
+        {"name": "铁甲", "kind": "defend", "block": 10, "dmg": 4},
+        {"name": "裂地", "kind": "attack_debuff", "dmg": 9, "status": "break", "value": 2},
+        {"name": "磨锋", "kind": "buff", "status": "strength", "value": 2}
+      ],
+      "mech": ["armor_absorb", "thorns"]
     },
     {
       "id": "boss_frost",
       "name": "霜雪骨魔",
-      "title": "塔主",
+      "title": "岛主",
       "sprite": "boss_frost.png",
-      "hp": [
-        158,
-        158
-      ],
+      "hp": [158, 158],
       "element": "water",
       "rank": "boss",
+      "grudge": "执念 · 千年不化",
+      "path": "魂修",
+      "recycle": "water",
+      "recycle_amount": 6,
+      "play": "五行吸收 · 净化 · 二阶段生刺",
+      "play_desc": "水伤会被它吞掉回血，负面状态每两回合被净化。换非水牌打。",
       "moves": [
-        {
-          "name": "冰封重掌",
-          "kind": "attack",
-          "dmg": 14
-        },
-        {
-          "name": "霜甲",
-          "kind": "defend",
-          "block": 12,
-          "dmg": 5
-        },
-        {
-          "name": "寒潮",
-          "kind": "attack_debuff",
-          "dmg": 10,
-          "status": "weak",
-          "value": 2
-        },
-        {
-          "name": "万古冰封",
-          "kind": "attack",
-          "dmg": 8,
-          "hits": 2
-        }
+        {"name": "冰封重掌", "kind": "attack", "dmg": 14},
+        {"name": "霜甲", "kind": "defend", "block": 12, "dmg": 5},
+        {"name": "寒潮", "kind": "attack_debuff", "dmg": 10, "status": "weak", "value": 2},
+        {"name": "万古冰封", "kind": "attack", "dmg": 8, "hits": 2}
       ],
-      "phase2": {
-        "at": 0.5,
-        "strength": 3,
-        "thorns": 3,
-        "text": "霜雪骨魔长鸣，骨甲生刺！"
-      },
-      "mech": [
-        "elem_absorb",
-        "cleanse"
-      ]
+      "phase2": {"at": 0.5, "strength": 3, "thorns": 3, "text": "霜雪骨魔长鸣，骨甲生刺！"},
+      "mech": ["elem_absorb", "cleanse"]
     },
     {
       "id": "boss_blood",
       "name": "赤炼血猿",
-      "title": "塔主",
+      "title": "岛主",
       "sprite": "boss_blood.png",
-      "hp": [
-        168,
-        168
-      ],
+      "hp": [168, 168],
       "element": "fire",
       "rank": "boss",
-      "mech": [
-        "enrage",
-        "thorns"
-      ],
+      "grudge": "杀伐 · 兽性",
+      "path": "体修",
+      "recycle": "fire",
+      "recycle_amount": 6,
+      "play": "狂暴 · 荆棘 · 二阶段回血",
+      "play_desc": "每回合更凶，受击反伤；半血后撕胸回血。拖不得，要一次压死。",
       "moves": [
-        {
-          "name": "裂山重拳",
-          "kind": "attack",
-          "dmg": 15
-        },
-        {
-          "name": "血雾缠身",
-          "kind": "defend",
-          "block": 10,
-          "dmg": 4
-        },
-        {
-          "name": "赤炎焚身",
-          "kind": "attack_debuff",
-          "dmg": 9,
-          "status": "burn",
-          "value": 3
-        },
-        {
-          "name": "狂血连击",
-          "kind": "attack",
-          "dmg": 7,
-          "hits": 2
-        }
+        {"name": "裂山重拳", "kind": "attack", "dmg": 15},
+        {"name": "血雾缠身", "kind": "defend", "block": 10, "dmg": 4},
+        {"name": "赤炎焚身", "kind": "attack_debuff", "dmg": 9, "status": "burn", "value": 3},
+        {"name": "狂血连击", "kind": "attack", "dmg": 7, "hits": 2}
       ],
-      "phase2": {
-        "at": 0.45,
-        "strength": 3,
-        "heal": 24,
-        "text": "赤炼血猿撕开胸膛，血雾暴涨！"
-      }
+      "phase2": {"at": 0.45, "strength": 3, "heal": 24, "text": "赤炼血猿撕开胸膛，血雾暴涨！"},
+      "mech": ["enrage", "thorns"]
+    },
+    {
+      "id": "jiyi",
+      "name": "记忆碎片",
+      "title": "残响",
+      "sprite": "emy_kumian.png",
+      "hp": [1, 1],
+      "element": "wood",
+      "rank": "memory",
+      "grudge": "遗憾 · 思念",
+      "path": "—",
+      "recycle": "wood",
+      "recycle_amount": 2,
+      "play": "无战斗 · 只出剧情与青绿灵光",
+      "play_desc": "不与你交手，只是把一段旧事递过来。木灵气只从这里出。",
+      "moves": [],
+      "mech": []
     }
   ],
   "encounters": {
-    "early": [
-      "funang",
-      "kuiyan",
-      "liechi"
-    ],
-    "mid": [
-      "funang",
-      "kuiyan",
-      "liechi",
-      "xuemu"
-    ],
-    "elite": [
-      "shimo",
-      "kumian"
-    ],
-    "boss": [
-      "boss_frost",
-      "boss_blood"
-    ]
+    "early": ["liechi", "funang"],
+    "mid": ["liechi", "funang", "kuiyan"],
+    "elite": ["kumian", "shimo"],
+    "boss": ["boss_frost", "boss_blood"],
+    "memory": ["jiyi"]
   },
   "affixes": [
-    {
-      "id": "rage",
-      "name": "狂暴",
-      "desc": "每回合攻击 +1",
-      "tag": "狂暴"
-    },
-    {
-      "id": "thorn",
-      "name": "荆棘",
-      "desc": "受击反伤 3",
-      "tag": "荆棘"
-    },
-    {
-      "id": "armor",
-      "name": "护甲",
-      "desc": "开局护盾 10，每回合 +5",
-      "tag": "护甲"
-    }
+    {"id": "rage", "name": "狂暴", "desc": "每回合攻击 +1", "tag": "狂暴"},
+    {"id": "thorn", "name": "荆棘", "desc": "受击反伤 3", "tag": "荆棘"},
+    {"id": "armor", "name": "护甲", "desc": "开局护盾 10，每回合 +5", "tag": "护甲"}
   ]
 }

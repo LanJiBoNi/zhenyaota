@@ -1,15 +1,33 @@
 extends Control
 ## 主控：负责切换界面、输出截图（自动跑测用）
 
+const SCREENS: Dictionary = {
+	"title": preload("res://scripts/screens/title.gd"),
+	"charselect": preload("res://scripts/screens/charselect.gd"),
+	"map": preload("res://scripts/screens/map.gd"),
+	"battle": preload("res://scripts/screens/battle.gd"),
+	"reward": preload("res://scripts/screens/reward.gd"),
+	"event": preload("res://scripts/screens/event.gd"),
+	"shop": preload("res://scripts/screens/shop.gd"),
+	"rest": preload("res://scripts/screens/rest.gd"),
+	"chest": preload("res://scripts/screens/chest.gd"),
+	"result": preload("res://scripts/screens/result.gd"),
+	"codex": preload("res://scripts/screens/codex.gd"),
+}
+
 var current: Control = null
 var current_name := ""
 var params: Dictionary = {}
+var _fast: bool = false
 
 
 func _ready() -> void:
 	G.main = self
+	_fast = OS.has_environment("ZYT_FAST")
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if OS.has_environment("ZYT_AUTOTEST"):
+	if OS.has_environment("ZYT_MOVIE"):
+		add_child(load("res://test/_movie.gd").new())
+	elif OS.has_environment("ZYT_AUTOTEST"):
 		add_child(load("res://scripts/autotest.gd").new())
 	else:
 		goto("title")
@@ -21,7 +39,7 @@ func goto(screen_name: String, p: Dictionary = {}) -> void:
 		current = null
 	current_name = screen_name
 	params = p
-	var scr: GDScript = load("res://scripts/screens/%s.gd" % screen_name)
+	var scr: GDScript = SCREENS.get(screen_name, null)
 	if scr == null:
 		push_error("screen script missing: " + screen_name)
 		return
@@ -35,7 +53,7 @@ func goto(screen_name: String, p: Dictionary = {}) -> void:
 	add_child(s)
 	current = s
 	# 轻微淡入（自动跑测加速模式下直接显示，避免截图落在淡入中途）
-	if OS.has_environment("ZYT_FAST"):
+	if _fast:
 		s.modulate.a = 1.0
 	else:
 		s.modulate.a = 0.0
