@@ -26,7 +26,8 @@ func _ready() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dim.z_index = -9
 	add_child(dim)
-	# 商品生成
+	# 商品生成（道基「囊中·市」按折扣降价）
+	var disc: float = 1.0 - G.shop_discount()
 	var ids: Array = G.random_card_choices(3)
 	for id in ids:
 		var c: Dictionary = G.card_def(id)
@@ -34,16 +35,16 @@ func _ready() -> void:
 		match c["rarity"]:
 			"uncommon": price = 50
 			"rare": price = 72
-		for_sale_cards.append({"id": id, "price": price, "sold": false})
+		for_sale_cards.append({"id": id, "price": maxi(1, int(round(float(price) * disc))), "sold": false})
 	var ex: Array = []
 	for k in 1:
 		var rid: String = G.random_relic(ex)
 		if rid != "":
 			ex.append(rid)
-			for_sale_relics.append({"id": rid, "price": 65, "sold": false})
+			for_sale_relics.append({"id": rid, "price": maxi(1, int(round(65.0 * disc))), "sold": false})
 	var wid: String = G.random_weapon()
 	if wid != "" and G.weapon_items.size() < 3:
-		for_sale_weapon = {"id": wid, "price": 80, "sold": false}
+		for_sale_weapon = {"id": wid, "price": maxi(1, int(round(80.0 * disc))), "sold": false}
 	_tooltip = CardTooltip.new()
 	add_child(_tooltip)
 	_card_layer = Control.new()
@@ -179,8 +180,8 @@ func _on_card_clicked(_cv, i: int) -> void:
 
 
 func _on_relic_clicked(i: int) -> void:
-	if G.relic_ids.size() >= 3:
-		_toast("法宝槽已满（3 格）")
+	if G.relic_ids.size() >= G.relic_cap():
+		_toast("法宝槽已满（%d 格）" % G.relic_cap())
 		return
 	var it: Dictionary = for_sale_relics[i]
 	if it["sold"]:

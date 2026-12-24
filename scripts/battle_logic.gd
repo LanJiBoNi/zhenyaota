@@ -545,7 +545,7 @@ func use_weapon(idx: int) -> Array:
 	var elem: String = str(wd.get("element", "none"))
 	ev.append({"type": "weapon_use", "name": wd["name"], "icon": wd["icon"], "idx": idx, "uses": int(item["uses"])})
 	# 兵器淬炼：打磨满耐久后每次调息 +1 伤害（上限 3），记在 item["plus"]
-	var dmg := int(wd.get("damage", 0)) + int(item.get("plus", 0)) + int(status.get("edge", 0)) * 2
+	var dmg := int(wd.get("damage", 0)) + int(item.get("plus", 0)) + int(status.get("edge", 0)) * 2 + G.weapon_dmg_bonus()
 	var hits := int(wd.get("hits", 0))
 	for i in hits:
 		if enemy_hp <= 0:

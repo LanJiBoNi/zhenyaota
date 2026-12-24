@@ -114,7 +114,7 @@ func _tend_weapons() -> int:
 		if int(w["uses"]) < mx:
 			w["uses"] = int(w["uses"]) + 1
 			n += 1
-		elif int(w.get("plus", 0)) < 3:
+		elif int(w.get("plus", 0)) < G.quench_cap():
 			# 耐久已满：转为淬炼，该兵器伤害 +1（上限 3）
 			w["plus"] = int(w.get("plus", 0)) + 1
 			n += 1

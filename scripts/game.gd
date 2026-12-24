@@ -80,13 +80,32 @@ var best_floor := 1
 var dao := 0
 var meta: Dictionary = {}     # 道基等级：id -> level
 const META_DEFS: Array = [
-	{"id": "gengu", "name": "根骨", "desc": "初始气血上限 +6", "max": 6, "cost": 30, "step": 18},
-	{"id": "lingtai", "name": "灵台", "desc": "初始灵力 +1", "max": 2, "cost": 60, "step": 40},
-	{"id": "nangzhong", "name": "囊中", "desc": "初始灵石 +15", "max": 5, "cost": 25, "step": 15},
-	{"id": "cangjing", "name": "藏经", "desc": "初始牌组多 1 张随机基础牌", "max": 4, "cost": 45, "step": 30},
-	{"id": "bingxia", "name": "兵匣", "desc": "兵匣容量 +1", "max": 2, "cost": 80, "step": 60},
-	{"id": "fayuan", "name": "法缘", "desc": "开局带 1 件随机法宝", "max": 3, "cost": 70, "step": 50},
+	# 左三脉
+	{"id": "gengu1", "vein": "gengu", "tier": 1, "req": "", "name": "根骨·皮", "desc": "气血上限 +6", "max": 3, "cost": 24, "step": 14},
+	{"id": "gengu2", "vein": "gengu", "tier": 2, "req": "gengu1", "name": "根骨·肉", "desc": "气血上限 +12", "max": 2, "cost": 60, "step": 40},
+	{"id": "gengu3", "vein": "gengu", "tier": 3, "req": "gengu2", "name": "根骨·髓", "desc": "气血上限 +24", "max": 1, "cost": 140, "step": 0},
+	{"id": "lingtai1", "vein": "lingtai", "tier": 1, "req": "", "name": "灵台·息", "desc": "初始灵力 +1", "max": 2, "cost": 55, "step": 40},
+	{"id": "lingtai2", "vein": "lingtai", "tier": 2, "req": "lingtai1", "name": "灵台·明", "desc": "初始灵力 +1", "max": 2, "cost": 90, "step": 60},
+	{"id": "lingtai3", "vein": "lingtai", "tier": 3, "req": "lingtai2", "name": "灵台·照", "desc": "初始灵力 +2", "max": 1, "cost": 150, "step": 0},
+	{"id": "nangzhong1", "vein": "nangzhong", "tier": 1, "req": "", "name": "囊中·钱", "desc": "初始灵石 +15", "max": 3, "cost": 25, "step": 15},
+	{"id": "nangzhong2", "vein": "nangzhong", "tier": 2, "req": "nangzhong1", "name": "囊中·市", "desc": "坊市价格 -10%", "max": 2, "cost": 70, "step": 45},
+	{"id": "nangzhong3", "vein": "nangzhong", "tier": 3, "req": "nangzhong2", "name": "囊中·库", "desc": "初始灵石 +40", "max": 1, "cost": 130, "step": 0},
+	# 右三脉
+	{"id": "cangjing1", "vein": "cangjing", "tier": 1, "req": "", "name": "藏经·抄", "desc": "初始牌组 +1 张随机基础牌", "max": 3, "cost": 40, "step": 25},
+	{"id": "cangjing2", "vein": "cangjing", "tier": 2, "req": "cangjing1", "name": "藏经·诵", "desc": "初始牌组 +1 张随机普通牌", "max": 2, "cost": 75, "step": 45},
+	{"id": "cangjing3", "vein": "cangjing", "tier": 3, "req": "cangjing2", "name": "藏经·悟", "desc": "开局随机升级 1 张牌", "max": 2, "cost": 95, "step": 60},
+	{"id": "bingxia1", "vein": "bingxia", "tier": 1, "req": "", "name": "兵匣·鞘", "desc": "兵匣容量 +1", "max": 2, "cost": 80, "step": 60},
+	{"id": "bingxia2", "vein": "bingxia", "tier": 2, "req": "bingxia1", "name": "兵匣·锋", "desc": "兵器伤害 +2", "max": 2, "cost": 90, "step": 70},
+	{"id": "bingxia3", "vein": "bingxia", "tier": 3, "req": "bingxia2", "name": "兵匣·淬", "desc": "淬炼上限 +1", "max": 1, "cost": 150, "step": 0},
+	{"id": "fayuan1", "vein": "fayuan", "tier": 1, "req": "", "name": "法缘·缘", "desc": "开局带 1 件随机法宝", "max": 2, "cost": 70, "step": 50},
+	{"id": "fayuan2", "vein": "fayuan", "tier": 2, "req": "fayuan1", "name": "法缘·引", "desc": "法宝槽 +1", "max": 1, "cost": 120, "step": 0},
+	{"id": "fayuan3", "vein": "fayuan", "tier": 3, "req": "fayuan2", "name": "法缘·宝", "desc": "开局带 2 件随机法宝", "max": 1, "cost": 150, "step": 0},
 ]
+## 旧档 id（六脉单节点时代）→ 新 id
+const META_LEGACY: Dictionary = {
+	"gengu": "gengu1", "lingtai": "lingtai1", "nangzhong": "nangzhong1",
+	"cangjing": "cangjing1", "bingxia": "bingxia1", "fayuan": "fayuan1",
+}
 
 # ---- 单局状态 ----
 var char_id := "xueyi"
@@ -335,6 +354,15 @@ func load_progress() -> void:
 	if typeof(mm) == TYPE_DICTIONARY:
 		for k in mm:
 			meta[str(k)] = int(mm[k])
+	# 旧档迁移：六脉单节点 → 各脉第一重（超出新上限的按上限截断）
+	for old_id in META_LEGACY:
+		if meta.has(old_id):
+			var nid := str(META_LEGACY[old_id])
+			var nd: Dictionary = meta_def(nid)
+			var v: int = mini(int(meta[old_id]), int(nd.get("max", 1)))
+			if v > 0:
+				meta[nid] = maxi(int(meta.get(nid, 0)), v)
+			meta.erase(old_id)
 
 
 func save_progress() -> void:
@@ -384,6 +412,8 @@ func buy_meta(id: String) -> bool:
 	var m: Dictionary = meta_def(id)
 	if m.is_empty() or meta_lv(id) >= int(m["max"]):
 		return false
+	if not meta_req_ok(id):
+		return false
 	var c: int = meta_cost(id)
 	if dao < c:
 		return false
@@ -394,9 +424,68 @@ func buy_meta(id: String) -> bool:
 	return true
 
 
-## 兵匣容量：基础 3，道基「兵匣」每级 +1
+## 前置：二重需前一重至少一淬，三重需前一重圆满
+func meta_req_ok(id: String) -> bool:
+	var m: Dictionary = meta_def(id)
+	if m.is_empty():
+		return false
+	var req := str(m.get("req", ""))
+	if req == "":
+		return true
+	var pm: Dictionary = meta_def(req)
+	if pm.is_empty():
+		return true
+	var need: int = 1
+	if int(m["tier"]) >= 3:
+		need = int(pm["max"])
+	return meta_lv(req) >= need
+
+
+func meta_req_name(id: String) -> String:
+	var m: Dictionary = meta_def(id)
+	if m.is_empty():
+		return ""
+	var pm: Dictionary = meta_def(str(m.get("req", "")))
+	return str(pm.get("name", ""))
+
+
+func meta_total() -> int:
+	var t := 0
+	for m in META_DEFS:
+		t += meta_lv(str(m["id"]))
+	return t
+
+
+func meta_total_max() -> int:
+	var t := 0
+	for m in META_DEFS:
+		t += int(m["max"])
+	return t
+
+
+## 兵匣容量：基础 3，道基「兵匣·鞘」每级 +1
 func weapon_cap() -> int:
-	return 3 + meta_lv("bingxia")
+	return 3 + meta_lv("bingxia1")
+
+
+## 兵器伤害加成（兵匣·锋）
+func weapon_dmg_bonus() -> int:
+	return 2 * meta_lv("bingxia2")
+
+
+## 淬炼上限（兵匣·淬）
+func quench_cap() -> int:
+	return 3 + meta_lv("bingxia3")
+
+
+## 法宝槽上限（法缘·引）
+func relic_cap() -> int:
+	return 3 + meta_lv("fayuan2")
+
+
+## 坊市折扣（囊中·市）：0.0 / 0.1 / 0.2
+func shop_discount() -> float:
+	return 0.10 * float(meta_lv("nangzhong2"))
 
 
 func add_dao(n: int) -> void:
@@ -407,17 +496,17 @@ func add_dao(n: int) -> void:
 
 ## 开新局时把道基等级折算成初始状态
 func _apply_meta() -> void:
-	var g: int = meta_lv("gengu")
-	if g > 0:
-		max_hp += 6 * g
+	var hp_add: int = 6 * meta_lv("gengu1") + 12 * meta_lv("gengu2") + 24 * meta_lv("gengu3")
+	if hp_add > 0:
+		max_hp += hp_add
 		hp = max_hp
-	var lt: int = meta_lv("lingtai")
-	if lt > 0:
-		base_energy += lt
-	var nz: int = meta_lv("nangzhong")
-	if nz > 0:
-		gold += 15 * nz
-	var cj: int = meta_lv("cangjing")
+	var en: int = meta_lv("lingtai1") + meta_lv("lingtai2") + 2 * meta_lv("lingtai3")
+	if en > 0:
+		base_energy += en
+	var gd: int = 15 * meta_lv("nangzhong1") + 40 * meta_lv("nangzhong3")
+	if gd > 0:
+		gold += gd
+	var cj: int = meta_lv("cangjing1")
 	if cj > 0:
 		var pool: Array = []
 		for cid in cards:
@@ -427,9 +516,27 @@ func _apply_meta() -> void:
 			if pool.is_empty():
 				break
 			deck.append({"id": pool[rng.randi_range(0, pool.size() - 1)], "up": false})
-	var fy: int = meta_lv("fayuan")
+	var cj2: int = meta_lv("cangjing2")
+	if cj2 > 0:
+		var pool2: Array = []
+		for cid in cards:
+			var rar := str(cards[cid].get("rarity", ""))
+			if rar == "uncommon" or rar == "common":
+				pool2.append(cid)
+		for i in cj2:
+			if pool2.is_empty():
+				break
+			deck.append({"id": pool2[rng.randi_range(0, pool2.size() - 1)], "up": false})
+	var cj3: int = meta_lv("cangjing3")
+	for i in cj3:
+		if deck.is_empty():
+			break
+		var idx := rng.randi_range(0, deck.size() - 1)
+		if not bool(deck[idx].get("up", false)):
+			deck[idx]["up"] = true
+	var fy: int = meta_lv("fayuan1") + 2 * meta_lv("fayuan3")
 	for i in fy:
-		if relic_ids.size() >= 3:
+		if relic_ids.size() >= relic_cap():
 			break
 		var cand: Array = []
 		for rid in relic_order:
@@ -687,7 +794,7 @@ func random_upgrade() -> bool:
 	return upgrade_card_at(idxs[rng.randi() % idxs.size()])
 
 func add_relic(id: String) -> void:
-	if relic_ids.size() >= 3:
+	if relic_ids.size() >= relic_cap():
 		return
 	if id == "" or relic_ids.has(id):
 		return
@@ -772,8 +879,8 @@ func debug_loadout() -> void:
 
 
 func random_relic(exclude: Array = []) -> String:
-	# 法宝槽只有 3 格：满槽时不再产出，避免宝箱/战斗奖励给出拿不到的法宝
-	if relic_ids.size() >= 3:
+	# 法宝槽有限（3 + 法缘·引）：满槽时不再产出，避免宝箱/战斗奖励给出拿不到的法宝
+	if relic_ids.size() >= relic_cap():
 		return ""
 	var pool: Array = []
 	for id in relic_order:
