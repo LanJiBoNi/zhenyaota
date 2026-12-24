@@ -139,8 +139,8 @@ func _draw() -> void:
 	draw_circle(Vector2(C.x, C.y + 92), 96.0 + pulse * 10.0, Color(0.95, 0.72, 0.32, 0.05 + pulse * 0.04))
 
 	# ---- 标题与道行 ----
-	UIKit.draw_text_c(self, "道 基", Vector2(960, 66), 52, UIKit.C["gold"])
-	UIKit.draw_text_c(self, "丹田为根 · 支脉为道 · 以道行淬之", Vector2(960, 102), 21, UIKit.C["text_dim"])
+	UIKit.draw_text_c(self, "道 基", Vector2(960, 58), 52, UIKit.C["gold"])
+	UIKit.draw_text_c(self, "丹田为根 · 支脉为道 · 以道行淬之", Vector2(960, 93), 20, UIKit.C["text_dim"])
 	var plate := Rect2(56, 44, 300, 74)
 	draw_rect(plate.grow(2), UIKit.C["ink3"])
 	draw_rect(plate, Color("241914"))
