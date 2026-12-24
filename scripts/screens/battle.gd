@@ -72,9 +72,15 @@ func _build_scene() -> void:
 	var sprite_path: String = "enemies/%s" % logic.enemy_def["sprite"]
 	var etex: Texture2D = UIKit.tex(sprite_path)
 	var is_boss: bool = logic.enemy_rank == "boss"
-	var target_h := 459.0 if is_boss else 420.0
+	var target_h := 560.0 if is_boss else 420.0
 	var escale := target_h / float(etex.get_height())
-	var target_w: float = roundf(float(etex.get_width()) * escale / 3.0) * 3.0
+	var target_w: float = roundf(float(etex.get_width()) * escale / 4.0) * 4.0
+	# 宽度上限：普通怪 600、塔主 520，避免挤压右侧栏与意图面板
+	var max_w := 520.0 if is_boss else 600.0
+	if target_w > max_w:
+		var k := max_w / target_w
+		target_h = floorf(target_h * k / 4.0) * 4.0
+		target_w = roundf(target_w * k / 4.0) * 4.0
 	enemy_box = Rect2(1215.0 - target_w * 0.5, 650.0 - target_h, target_w, target_h)
 	enemy_rect = TextureRect.new()
 	enemy_rect.texture = etex
@@ -169,7 +175,11 @@ func _build_scene() -> void:
 	add_child(plaque)
 	intent_view = _Intent.new()
 	intent_view.scr = self
-	intent_view.position = Vector2(1215 - 130, maxf(enemy_box.position.y - 118, 148.0))
+	# 意图面板摆放：怪头顶有空间就浮在头顶，怪太高就改到怪的左侧，避免盖住脸
+var ipos := Vector2(1215 - 130, enemy_box.position.y - 118)
+if enemy_box.position.y < 258.0:
+    ipos = Vector2(maxf(enemy_box.position.x - 272.0, 744.0), 214.0)
+intent_view.position = ipos
 	intent_view.size = Vector2(260, 64)
 	intent_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	intent_view.z_index = 6
