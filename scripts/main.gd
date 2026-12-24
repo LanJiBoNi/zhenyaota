@@ -13,6 +13,7 @@ const SCREENS: Dictionary = {
 	"chest": preload("res://scripts/screens/chest.gd"),
 	"result": preload("res://scripts/screens/result.gd"),
 	"codex": preload("res://scripts/screens/codex.gd"),
+	"meta": preload("res://scripts/screens/meta.gd"),
 }
 
 var current: Control = null
@@ -34,7 +35,18 @@ func _ready() -> void:
 	elif OS.has_environment("ZYT_AUTOTEST"):
 		add_child(load("res://scripts/autotest.gd").new())
 	else:
-		goto("title")
+		if OS.has_environment("ZYT_SCREEN"):
+			goto(OS.get_environment("ZYT_SCREEN"))
+		else:
+			goto("title")
+		if OS.has_environment("ZYT_SCREEN_SHOT"):
+			call_deferred("_auto_shot")
+
+
+func _auto_shot() -> void:
+	await get_tree().create_timer(1.0).timeout
+	await shot(OS.get_environment("ZYT_SCREEN_SHOT"))
+	get_tree().quit()
 
 
 func goto(screen_name: String, p: Dictionary = {}) -> void:

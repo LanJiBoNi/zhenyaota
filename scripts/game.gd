@@ -76,6 +76,17 @@ var unlocked_chars: Array = ["xueyi"]
 var asc_max := 1
 var clears := 0
 var best_floor := 1
+# ---- 局外：道行与道基（永久升级） ----
+var dao := 0
+var meta: Dictionary = {}     # 道基等级：id -> level
+const META_DEFS: Array = [
+	{"id": "gengu", "name": "根骨", "desc": "初始气血上限 +6", "max": 6, "cost": 30, "step": 18},
+	{"id": "lingtai", "name": "灵台", "desc": "初始灵力 +1", "max": 2, "cost": 60, "step": 40},
+	{"id": "nangzhong", "name": "囊中", "desc": "初始灵石 +15", "max": 5, "cost": 25, "step": 15},
+	{"id": "cangjing", "name": "藏经", "desc": "初始牌组多 1 张随机基础牌", "max": 4, "cost": 45, "step": 30},
+	{"id": "bingxia", "name": "兵匣", "desc": "兵匣容量 +1", "max": 2, "cost": 80, "step": 60},
+	{"id": "fayuan", "name": "法缘", "desc": "开局带 1 件随机法宝", "max": 3, "cost": 70, "step": 50},
+]
 
 # ---- 单局状态 ----
 var char_id := "xueyi"
@@ -318,6 +329,12 @@ func load_progress() -> void:
 		for k in kk:
 			kills[str(k)] = int(kk[k])
 	deaths = int(d.get("deaths", 0))
+	dao = int(d.get("dao", 0))
+	meta = {}
+	var mm = d.get("meta", {})
+	if typeof(mm) == TYPE_DICTIONARY:
+		for k in mm:
+			meta[str(k)] = int(mm[k])
 
 
 func save_progress() -> void:
@@ -325,6 +342,7 @@ func save_progress() -> void:
 		"unlocked": unlocked_chars, "asc_max": asc_max,
 		"clears": clears, "best_floor": best_floor,
 		"kills": kills, "deaths": deaths,
+		"dao": dao, "meta": meta,
 	}
 	var f := FileAccess.open(PROG_PATH, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d))
@@ -338,7 +356,90 @@ func reset_progress() -> void:
 	best_floor = 1
 	kills = {}
 	deaths = 0
+	dao = 0
+	meta = {}
 	save_progress()
+
+
+# ---- 道基（局外升级） ----
+func meta_def(id: String) -> Dictionary:
+	for m in META_DEFS:
+		if str(m["id"]) == id:
+			return m
+	return {}
+
+
+func meta_lv(id: String) -> int:
+	return int(meta.get(id, 0))
+
+
+func meta_cost(id: String) -> int:
+	var m: Dictionary = meta_def(id)
+	if m.is_empty() or meta_lv(id) >= int(m["max"]):
+		return 0
+	return int(m["cost"]) + int(m["step"]) * meta_lv(id)
+
+
+func buy_meta(id: String) -> bool:
+	var m: Dictionary = meta_def(id)
+	if m.is_empty() or meta_lv(id) >= int(m["max"]):
+		return false
+	var c: int = meta_cost(id)
+	if dao < c:
+		return false
+	dao -= c
+	meta[id] = meta_lv(id) + 1
+	save_progress()
+	changed.emit()
+	return true
+
+
+## 兵匣容量：基础 3，道基「兵匣」每级 +1
+func weapon_cap() -> int:
+	return 3 + meta_lv("bingxia")
+
+
+func add_dao(n: int) -> void:
+	dao += maxi(0, n)
+	save_progress()
+	changed.emit()
+
+
+## 开新局时把道基等级折算成初始状态
+func _apply_meta() -> void:
+	var g: int = meta_lv("gengu")
+	if g > 0:
+		max_hp += 6 * g
+		hp = max_hp
+	var lt: int = meta_lv("lingtai")
+	if lt > 0:
+		base_energy += lt
+	var nz: int = meta_lv("nangzhong")
+	if nz > 0:
+		gold += 15 * nz
+	var cj: int = meta_lv("cangjing")
+	if cj > 0:
+		var pool: Array = []
+		for cid in cards:
+			if str(cards[cid].get("rarity", "")) == "basic":
+				pool.append(cid)
+		for i in cj:
+			if pool.is_empty():
+				break
+			deck.append({"id": pool[rng.randi_range(0, pool.size() - 1)], "up": false})
+	var fy: int = meta_lv("fayuan")
+	for i in fy:
+		if relic_ids.size() >= 3:
+			break
+		var cand: Array = []
+		for rid in relic_order:
+			if not relic_ids.has(rid):
+				cand.append(rid)
+		if cand.is_empty():
+			break
+		relic_ids.append(cand[rng.randi_range(0, cand.size() - 1)])
+	if not relic_ids.is_empty():
+		reload_relic_effects()
 
 
 # ---- 新的一局 ----
@@ -377,6 +478,7 @@ func new_run(cid: String = "", asc_val: int = -1) -> void:
 	run_lost = false
 	last_unlock = ""
 	island_snapshot = {}
+	_apply_meta()
 	if OS.has_environment("ZYT_DEBUG_LOADOUT"):
 		debug_loadout()
 	rng.randomize()
@@ -537,12 +639,14 @@ func register_clear() -> void:
 			break
 	if asc >= asc_max and asc_max < ASC_MAX:
 		asc_max += 1
+	add_dao(10 + 4 * floor_no + 3 * asc)
 	save_progress()
 
 
 func register_defeat() -> void:
 	best_floor = maxi(best_floor, floor_no)
 	deaths += 1
+	add_dao(3 + 2 * floor_no)
 	save_progress()
 
 
@@ -583,6 +687,8 @@ func random_upgrade() -> bool:
 	return upgrade_card_at(idxs[rng.randi() % idxs.size()])
 
 func add_relic(id: String) -> void:
+	if relic_ids.size() >= 3:
+		return
 	if id == "" or relic_ids.has(id):
 		return
 	relic_ids.append(id)
@@ -620,7 +726,7 @@ func weapon_def(id: String) -> Dictionary:
 func add_weapon(id: String, uses: int = -1) -> bool:
 	if id == "" or not weapons.has(id):
 		return false
-	if weapon_items.size() >= 3:
+	if weapon_items.size() >= weapon_cap():
 		return false
 	var u: int = uses if uses > 0 else int(weapons[id]["uses"])
 	weapon_items.append({"id": id, "uses": u})

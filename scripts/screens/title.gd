@@ -69,6 +69,12 @@ func _build_buttons() -> void:
 	b4.pressed.connect(func(): G.main.goto("codex"))
 	add_child(b4)
 
+	# 道基入口（局外升级）
+	var b5 := UIKit.make_button("道 基", Vector2(240, 70), 28, "gold")
+	b5.position = Vector2(856, y + 208)
+	b5.pressed.connect(func(): G.main.goto("meta"))
+	add_child(b5)
+
 	deck_btn = b3
 
 
