@@ -6,7 +6,7 @@ signal merged(result)
 signal closed
 
 const COLS := 6
-const SCALE := 1.1
+const SCALE := 0.74
 const PAGE_SIZE := 12
 const PX := 1310.0     # 预览栏左边界
 const PW := 556.0      # 预览栏宽

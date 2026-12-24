@@ -3,10 +3,10 @@ const HERO_POS := Vector2(-32, 46)   # 战斗立绘落点（右移一行≈4px �
 ## 战斗界面：按定稿锚点布局（铜色像素国风）
 ## 顶栏铬件 + 左侧主角 + 中右敌人 + 右侧回合/操作列 + 底栏（左法宝轨 / 中手牌扇面 / 右双球）
 
-const HAND_CARD_W := 168.0
-const HAND_CARD_H := 236.0
-const HAND_CENTER := Vector2(1010, 900)
-const HAND_SPAN := 980.0       # 手牌整排允许的最大宽度
+const HAND_CARD_W := 252.0
+const HAND_CARD_H := 354.0
+const HAND_CENTER := Vector2(1010, 872)
+const HAND_SPAN := 1080.0       # 手牌整排允许的最大宽度
 const HAND_LIMIT := 10
 const HAND_GAP := 26.0         # 悬停时邻卡让位距离
 const HAND_GAP_SEL := 36.0     # 选中/拖拽时让位距离
@@ -168,7 +168,7 @@ func _build_scene() -> void:
 	# 8. 敌人名牌 + 意图
 	plaque = _EnemyPlaque.new()
 	plaque.scr = self
-	plaque.position = Vector2(1075, 646)
+	plaque.position = Vector2(1075, 604)
 	plaque.size = Vector2(360, 190)
 	plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plaque.z_index = 6
@@ -176,10 +176,10 @@ func _build_scene() -> void:
 	intent_view = _Intent.new()
 	intent_view.scr = self
 	# 意图面板摆放：怪头顶有空间就浮在头顶，怪太高就改到怪的左侧，避免盖住脸
-var ipos := Vector2(1215 - 130, enemy_box.position.y - 118)
-if enemy_box.position.y < 258.0:
-    ipos = Vector2(maxf(enemy_box.position.x - 272.0, 744.0), 214.0)
-intent_view.position = ipos
+	var ipos := Vector2(1215 - 130, enemy_box.position.y - 118)
+	if enemy_box.position.y < 258.0:
+		ipos = Vector2(maxf(enemy_box.position.x - 272.0, 744.0), 214.0)
+	intent_view.position = ipos
 	intent_view.size = Vector2(260, 64)
 	intent_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	intent_view.z_index = 6
@@ -246,21 +246,21 @@ func _layout_hand() -> void:
 	var H := HAND_CARD_H
 	# ---- 每张的横向间距 ----
 	var step: float
-	var tilt := 4.2
+	var tilt := 2.2
 	var spine := false
 	match n:
 		1, 2, 3, 4, 5:
-			step = 156.0
+			step = 204.0
 		6:
-			step = 150.0
+			step = 196.0
 		7:
-			step = 142.0
+			step = 186.0
 		8:
-			step = 62.0
+			step = 64.0
 		9:
-			step = 50.0
+			step = 60.0
 		_:
-			step = 38.0
+			step = 58.0
 	if n >= 8:
 		spine = true
 		tilt = 0.0
@@ -286,7 +286,7 @@ func _layout_hand() -> void:
 		var x: float = HAND_CENTER.x + c * step
 		if focus >= 0 and i != focus:
 			x += shift if i > focus else -shift
-		var y: float = HAND_CENTER.y + absf(c) * absf(c) * 5.0 * (0.0 if spine else 1.0)
+		var y: float = HAND_CENTER.y + absf(c) * absf(c) * 2.0 * (0.0 if spine else 1.0)
 		_base_rects.append(Rect2(x - W * 0.5, y - H * 0.5, W, H))
 		var s := 1.0
 		if i == drag_idx:
@@ -302,6 +302,13 @@ func _layout_hand() -> void:
 		cv.position = Vector2(x - W * 0.5, y - H * 0.5)
 		cv.rotation = deg_to_rad(c * tilt)
 		cv.set_spine(spine and i != focus and i != n - 1)
+		# 叠压时只露一条：把可见宽度传给卡面，文字按可见宽度重排左对齐
+		if spine and i != focus and i != n - 1:
+			cv.reveal = W
+		elif i == focus or i == n - 1:
+			cv.reveal = W
+		else:
+			cv.reveal = minf(step, W)
 		cv.set_selected(i == sel_idx)
 		cv.set_playable(logic.can_play(i))
 		cv.z_index = 0

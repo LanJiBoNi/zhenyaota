@@ -1,4 +1,4 @@
-## 卡面像素化：144×90 屏幕像素 = 72×45 美术像素 ×2
+## 卡面像素化：216×135 屏幕像素 = 72×45 美术像素 ×3（与放大后的卡框原生对齐）
 ## 场景类卡面允许用交界抖动（与白衣立绘不同），色相偏移统一冷暖
 import os
 import sys
@@ -12,7 +12,7 @@ from PIL import Image
 
 SRC = os.path.join(PROJ, "assets", "cards")
 ART_H = 45
-SCALE = 2
+SCALE = 3
 
 
 def build(name: str) -> None:

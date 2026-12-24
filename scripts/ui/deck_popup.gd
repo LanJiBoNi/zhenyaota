@@ -6,7 +6,7 @@ signal picked(index)
 signal closed
 
 const COLS := 6
-const CARD_SCALE := 1.16
+const CARD_SCALE := 0.78
 const PAGE_SIZE := 12
 
 const SORTS := [["default", "默认"], ["cost", "费用"], ["type", "类型"], ["rarity", "稀有度"]]

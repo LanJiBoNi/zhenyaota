@@ -82,7 +82,7 @@ func _refresh() -> void:
 		var item: Dictionary = for_sale_cards[i]
 		var cv := CardView.new()
 		cv.set_entry({"id": item["id"], "up": false})
-		cv.position = Vector2(x0 + i * (CardView.W + 48.0), 240)
+		cv.position = Vector2(x0 + i * (CardView.W + 48.0), 224)
 		cv.price_text = str(item["price"])
 		cv.set_playable(not item["sold"])
 		cv.hovered.connect(_on_card_hover)
@@ -252,14 +252,14 @@ func _draw() -> void:
 	draw_rect(Rect2(_card_x0 - 22, 180, 10, 10), UIKit.C["copper"])
 	var card_n: int = 3
 	var cw: float = card_n * CardView.W + (card_n - 1) * 48.0
-	var shelf_y: float = 240.0 + CardView.H + 16.0
+	var shelf_y: float = 224.0 + CardView.H + 12.0
 	_shelf(_card_x0 - 46.0, shelf_y, cw + 92.0)
 	# 三个摊位：法宝 / 兵器 / 服务
 	var labels := ["法宝", "兵器", "服务"]
 	for i in 3:
 		var sx := 300.0 + i * 460.0
-		draw_rect(Rect2(sx, 588, 10, 10), UIKit.C["copper"])
-		UIKit.draw_text(self, labels[i], Vector2(sx + 18, 606), 24, UIKit.C["text_dim"])
+		draw_rect(Rect2(sx, 602, 10, 10), UIKit.C["copper"])
+		UIKit.draw_text(self, labels[i], Vector2(sx + 18, 620), 24, UIKit.C["text_dim"])
 	_shelf(282.0, 812.0, 1400.0)
 	if _msg_t > 0.0:
 		UIKit.draw_text_c(self, _msg, Vector2(960, 930), 32, Color(1.0, 0.86, 0.5, minf(1.0, _msg_t * 2.0)))
