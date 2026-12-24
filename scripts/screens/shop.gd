@@ -179,6 +179,9 @@ func _on_card_clicked(_cv, i: int) -> void:
 
 
 func _on_relic_clicked(i: int) -> void:
+	if G.relic_ids.size() >= 3:
+		_toast("法宝槽已满（3 格）")
+		return
 	var it: Dictionary = for_sale_relics[i]
 	if it["sold"]:
 		return

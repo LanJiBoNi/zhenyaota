@@ -772,6 +772,9 @@ func debug_loadout() -> void:
 
 
 func random_relic(exclude: Array = []) -> String:
+	# 法宝槽只有 3 格：满槽时不再产出，避免宝箱/战斗奖励给出拿不到的法宝
+	if relic_ids.size() >= 3:
+		return ""
 	var pool: Array = []
 	for id in relic_order:
 		if not relic_ids.has(id) and not exclude.has(id):
