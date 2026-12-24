@@ -2,7 +2,7 @@
   "chars": [
     {
       "id": "xueyi", "name": "雪衣", "title": "剑修", "style": "剑气 · 连击", "hp": 68,
-      "sprite": "chars/hero_nv.png", "face": "chars/hero_nv.png", "unlock": 0,
+      "sprite": "chars/hero_nv_px.png", "face": "chars/hero_nv_px.png", "unlock": 0,
       "energy": 3, "stamina": 2, "res": "ling",
       "intro": "太虚剑冢里唯一走出的人。白衣不染尘，剑出无声 —— 她记得自己忘了很多事。",
       "passive": {"id": "lian_ji", "name": "剑意连绵", "desc": "同一回合内每多打出一张攻击牌，该牌伤害 +2（最多 +6）"},
@@ -11,7 +11,7 @@
     },
     {
       "id": "qingfeng", "name": "青锋", "title": "体修", "style": "反伤 · 蓄势", "hp": 80,
-      "sprite": "chars/hero_battle.png", "face": "chars/hero_battle.png", "unlock": 1,
+      "sprite": "chars/hero_battle_px.png", "face": "chars/hero_battle_px.png", "unlock": 1,
       "energy": 1, "stamina": 3, "res": "rou",
       "intro": "守炉百年的执剑人，一身横炼筋骨。他不信巧劲，只信挨得住、还得起。",
       "passive": {"id": "shou_ji_xu_neng", "name": "受击蓄能", "desc": "每次受伤：对敌反伤 2 点，并获得 1 层蓄势（攻击牌每层 +2 伤害，最多 4 层）"},
@@ -20,7 +20,7 @@
     },
     {
       "id": "mingzhu", "name": "明烛", "title": "法修", "style": "真火 · 炮台", "hp": 62,
-      "sprite": "chars/hero_fa.png", "face": "chars/hero_fa.png", "unlock": 1,
+      "sprite": "chars/hero_fa_px.png", "face": "chars/hero_fa_px.png", "unlock": 1,
       "energy": 3, "stamina": 1, "res": "ling",
       "intro": "太虚观最后一名守经人。她把整部《太虚真火经》烧进了自己的骨头里。",
       "passive": {"id": "sheng_ling_hua_rou", "name": "省灵变肉", "desc": "灵力不足时，差额可用肉体顶上（1 灵 = 2 肉）"},
@@ -29,7 +29,7 @@
     },
     {
       "id": "zhuyin", "name": "烛阴", "title": "魂修", "style": "神识 · 魂力", "hp": 54,
-      "sprite": "chars/hero_hun.png", "face": "chars/hero_hun.png", "unlock": 1,
+      "sprite": "chars/hero_hun_px.png", "face": "chars/hero_hun_px.png", "unlock": 1,
       "energy": 4, "stamina": 0, "res": "ling",
       "intro": "半张素白面具，一盏幽蓝魂灯。他早已没有肉身 —— 所以他也吃不下任何一颗丹。",
       "passive": {"id": "shen_shi_kong_chang", "name": "神识控场", "desc": "每回合首张神识牌额外抽 1 张；无肉体，丹药与肉牌一律打不出"},
@@ -38,7 +38,7 @@
     },
     {
       "id": "zhubai", "name": "铸白", "title": "器修", "style": "锻器 · 锋锐", "hp": 74,
-      "sprite": "chars/hero_qi.png", "face": "chars/hero_qi.png", "unlock": 1,
+      "sprite": "chars/hero_qi_px.png", "face": "chars/hero_qi_px.png", "unlock": 1,
       "energy": 2, "stamina": 2, "res": "rou",
       "intro": "铁炉岛的老匠人，一辈子只做一件事：把锋刃再磨利一分。他死了，炉火还没熄。",
       "passive": {"id": "feng_rui_fu_li", "name": "锋锐复利", "desc": "每层锋锐使兵器每段伤害 +2；锻器可为兵器补次数"},
@@ -47,7 +47,7 @@
     },
     {
       "id": "qingnang", "name": "青囊", "title": "丹修", "style": "丹药 · 药力", "hp": 66,
-      "sprite": "chars/hero_dan.png", "face": "chars/hero_dan.png", "unlock": 1,
+      "sprite": "chars/hero_dan_px.png", "face": "chars/hero_dan_px.png", "unlock": 1,
       "intro": "背着药篓、腰挂葫芦的药女。她说这幻境里每一种怨念，都能配出一味药 —— 只要你敢吃。",
       "passive": {"id": "chang_baicao", "name": "尝百草", "desc": "战斗开始随机获得 1 张丹药；溢出治疗转为护盾（以药养身）"},
       "energy": 2, "stamina": 3, "res": "rou",

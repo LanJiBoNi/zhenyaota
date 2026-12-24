@@ -1,4 +1,5 @@
 extends Control
+const HERO_POS := Vector2(-32, 46)   # 战斗立绘落点（右移一行≈4px 后的位置）
 ## 战斗界面：按定稿锚点布局（铜色像素国风）
 ## 顶栏铬件 + 左侧主角 + 中右敌人 + 右侧回合/操作列 + 底栏（左法宝轨 / 中手牌扇面 / 右双球）
 
@@ -64,7 +65,8 @@ func _build_scene() -> void:
 	var bgtr := UIKit.put_bg(self, "bg/battle_bg.png")
 	bgtr.z_index = -10
 	# 2. 主角（按所选角色取立绘）
-	hero_rect = UIKit.put_tex(self, G.hero_sprite, Vector2(-36, 46), Vector2(768, 1152))
+	# 立绘落点：改这一个常量即可整体挪位（当前比原位置右移一行≈4px，避免剑被左边界切）
+	hero_rect = UIKit.put_tex(self, G.hero_sprite, HERO_POS, Vector2(768, 1152))
 	hero_rect.z_index = -6
 	# 3. 敌人
 	var sprite_path: String = "enemies/%s" % logic.enemy_def["sprite"]

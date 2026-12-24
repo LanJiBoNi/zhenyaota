@@ -25,6 +25,10 @@ func _ready() -> void:
 	G.main = self
 	_fast = OS.has_environment("ZYT_FAST")
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# 无边框窗口 + 自绘像素标题条：暂缓启用（等游戏内分辨率/窗口设置一起做）
+	# 需要时设环境变量 ZYT_CUSTOM_CHROME=1 再打开
+	if OS.get_environment("ZYT_CUSTOM_CHROME") == "1":
+		add_child(WindowChrome.new())
 	if OS.has_environment("ZYT_MOVIE"):
 		add_child(load("res://test/_movie.gd").new())
 	elif OS.has_environment("ZYT_AUTOTEST"):

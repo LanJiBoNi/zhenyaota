@@ -158,10 +158,15 @@ func _draw() -> void:
 	# ---- 卡面 ----
 	var art_rect := Rect2(12, 44, 144, 90)
 	draw_rect(art_rect.grow(3), UIKit.C["ink3"])
-	var art_path: String = "cards/%s.png" % cdef["art"]
+	var art_name: String = str(cdef["art"])
+	var art_path: String = "cards/%s_px.png" % art_name
+	if not ResourceLoader.exists("res://assets/" + art_path):
+		art_path = "cards/%s.png" % art_name
 	var tex: Texture2D = UIKit.tex(art_path)
 	draw_texture_rect(tex, art_rect, false)
 	draw_rect(art_rect, ecol.darkened(0.35), false, 2.0)
+	# 像素卡面内压边：让卡面读作"嵌进框里的画面"，不是贴上去的贴纸
+	draw_rect(art_rect.grow(-2), Color(0.02, 0.015, 0.01, 0.65), false, 1.0)
 	if not playable:
 		draw_rect(art_rect, Color(0.05, 0.04, 0.06, 0.55))
 	# 名称条重绘一次（不透明底），确保不被卡面杂色压住
@@ -182,28 +187,32 @@ func _draw() -> void:
 		draw_rect(seal, Color("6fae8a"), false, 1.5)
 		UIKit.draw_text_c(self, "丹", seal.get_center() + Vector2(0, 1), 16, Color("d8f0e2"))
 
-	# ---- 卷轴文案区 ----
+	# ---- 文案区：墨底铜线（取代原来的米黄纸） ----
 	var parch := Rect2(10, 138, 148, 88)
 	draw_rect(Rect2(parch.position.x, parch.position.y - 2, parch.size.x, 4), UIKit.C["ink3"])
-	draw_rect(parch, UIKit.C["parch"])
-	draw_rect(Rect2(parch.position, Vector2(parch.size.x, 4)), UIKit.C["parch_dark"])
-	draw_rect(Rect2(parch.position + Vector2(0, parch.size.y - 3), Vector2(parch.size.x, 3)), UIKit.C["parch_dark"])
-	draw_rect(parch.grow(-4), UIKit.C["parch_dark"], false, 1.0)
+	draw_rect(parch, UIKit.C["ink2"])
+	draw_rect(Rect2(parch.position, Vector2(parch.size.x, 3)), Color("2c1e17"))
+	draw_rect(parch.grow(-2), Color(edge.r, edge.g, edge.b, 0.30), false, 1.0)
+	draw_rect(Rect2(parch.position.x + 2, parch.end.y - 3, parch.size.x - 4, 1), Color(0.03, 0.02, 0.015, 0.95))
 	# 描述文字
 	var desc: String = G.card_desc(entry)
-	var wrapped: String = UIKit.wrap_text(desc, 16, 152.0)
+	var wrapped: String = UIKit.wrap_text(desc, 16, 148.0)
 	var lines := wrapped.split("\n")
 	var max_lines := 4
 	if lines.size() > max_lines:
 		lines = lines.slice(0, max_lines)
 		lines[max_lines - 1] = lines[max_lines - 1].substr(0, maxi(0, lines[max_lines - 1].length() - 1)) + "…"
-	var ty := parch.position.y + 25.0
+	var body_col: Color = Color("ffe9a0") if entry.get("up", false) else Color("ecd9b0")
+	if not playable:
+		body_col = Color("a9957a")
+	# 文案按行数垂直居中，避免单行卡留一大片空墨底
+	var ty := parch.position.y + (parch.size.y - 4.0 - (lines.size() - 1) * 18.0) * 0.5 + 8.0
 	for ln in lines:
 		var lw: float = UIKit.text_size(ln, 16).x
-		draw_string(UIKit.font, Vector2((W - lw) * 0.5, ty), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.C["parch_ink"])
+		draw_string(UIKit.font, Vector2((W - lw) * 0.5, ty), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, body_col)
 		ty += 18.0
 	if not playable:
-		draw_rect(parch, Color(0.1, 0.07, 0.06, 0.35))
+		draw_rect(parch, Color(0.06, 0.045, 0.04, 0.42))
 
 	# ---- 费用徽章（底色标资源：肉=土黄 / 灵=紫 / 丹=青绿） ----
 	var cost := int(cdef["cost"]) if cost_override < 0 else cost_override
