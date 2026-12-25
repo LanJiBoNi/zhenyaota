@@ -253,24 +253,28 @@ func _draw_node(i: int) -> void:
 	for cx in [r.position.x + 5.0, r.end.x - 12.0]:
 		for cy in [r.position.y + 5.0, r.end.y - 12.0]:
 			draw_rect(Rect2(cx, cy, 7, 7), edge.darkened(0.15))
-	# 徽记（层级越高越小，缀铜环）
-	var icon := UIKit.tex("ui/meta_ic_%s.png" % str(n["vein"]))
-	var es := 84.0 - 7.0 * float(tier)
+	# 徽记（每个节点各一张彩图，缺图时退回本脉徽记）
+	var icon := UIKit.tex("ui/meta_ic_%s.png" % id)
+	if icon == null:
+		icon = UIKit.tex("ui/meta_ic_%s.png" % str(n["vein"]))
+	var es := 74.0
 	var ec: Vector2 = Vector2(r.get_center().x, r.position.y + 8.0 + es * 0.5)
 	if icon != null:
 		var mod := 1.0
 		if locked:
-			mod = 0.40
+			mod = 0.48
 		elif lv == 0:
-			mod = 0.86
+			mod = 0.88
 		draw_texture_rect(icon, Rect2(ec - Vector2(es, es) * 0.5, Vector2(es, es)), false, Color(mod, mod, mod, 1.0))
 	if tier >= 1:
 		draw_arc(ec, es * 0.56, 0.0, TAU, 28, Color(UIKit.C["copper"].r, UIKit.C["copper"].g, UIKit.C["copper"].b, 0.55), 1.5, true)
 	if tier >= 2:
 		draw_arc(ec, es * 0.64, 0.0, TAU, 30, Color(UIKit.C["gold"].r, UIKit.C["gold"].g, UIKit.C["gold"].b, 0.45), 1.2, true)
-	# 名
+	# 名（压在一条暗色题签上，保证不与图标打架）
+	draw_rect(Rect2(r.position.x + 4.0, r.end.y - 30.0, NODE - 8.0, 27.0), Color(0.03, 0.02, 0.015, 0.78))
+	draw_rect(Rect2(r.position.x + 4.0, r.end.y - 30.0, NODE - 8.0, 27.0), Color(edge.r, edge.g, edge.b, 0.22), false, 1.0)
 	var nm_col: Color = UIKit.C["text_dim"] if locked else (UIKit.C["gold"] if maxed else UIKit.C["text"])
-	UIKit.draw_text_c(self, str(m["name"]), Vector2(r.get_center().x, r.end.y - 20), 25, nm_col)
+	UIKit.draw_text_c(self, str(m["name"]), Vector2(r.get_center().x, r.end.y - 10), 23, nm_col)
 	# 等级点阵
 	var pw := 13.0
 	var gap := 5.0
