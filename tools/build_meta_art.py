@@ -44,6 +44,34 @@ def build(src_name: str, dst_name: str, art_h: int, key_black: bool, scale: int 
     print("%-16s art %dx%d -> %dx%d" % (dst_name, small.width, small.height, big.width, big.height))
 
 
+def _flood_key(im: Image.Image, tol: int = 45) -> None:
+    """从四周边缘泛洪去背景：只吃掉与边角底色连通的暗部，保留物件自身的深色块。"""
+    from collections import deque
+    w, h = im.size
+    px = im.load()
+    ref = px[0, 0]
+    seen = bytearray(w * h)
+    q = deque()
+    for x in range(w):
+        q.append((x, 0))
+        q.append((x, h - 1))
+    for y in range(h):
+        q.append((0, y))
+        q.append((w - 1, y))
+    while q:
+        x, y = q.popleft()
+        i = y * w + x
+        if x < 0 or y < 0 or x >= w or y >= h or seen[i]:
+            continue
+        r, g, b, a = px[x, y]
+        if abs(r - ref[0]) > tol or abs(g - ref[1]) > tol or abs(b - ref[2]) > tol:
+            continue
+        seen[i] = 1
+        px[x, y] = (0, 0, 0, 0)
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q.append((x + dx, y + dy))
+
+
 def build_icon(key: str, art_h: int = 88, scale: int = 2, thresh: int = 26) -> None:
     src = os.path.join(SRC, "meta_%s_src.png" % key)
     if not os.path.exists(src):
@@ -51,12 +79,7 @@ def build_icon(key: str, art_h: int = 88, scale: int = 2, thresh: int = 26) -> N
         return
     im = Image.open(src).convert("RGBA")
     w, h = im.size
-    px = im.load()
-    for y in range(h):
-        for x in range(w):
-            r, g, b, a = px[x, y]
-            if int(r) + int(g) + int(b) <= thresh:
-                px[x, y] = (0, 0, 0, 0)
+    _flood_key(im, 45)
     bbox = im.getbbox()
     if bbox is None:
         print("空图 " + key)
@@ -101,9 +124,18 @@ def build_icon(key: str, art_h: int = 88, scale: int = 2, thresh: int = 26) -> N
                 for cx, cy in comp:
                     sp[cx, cy] = (0, 0, 0, 0)
     small = small.convert("RGBA")
-    big = small.resize((art_h * scale, art_h * scale), Image.NEAREST)
+    # 重新裁到内容边界，留出内边距后补正方形，保证居中、不触边、不变形
+    bb = small.getbbox()
+    if bb:
+        small = small.crop(bb)
+    side = max(small.width, small.height)
+    pad = int(side * 0.10)
+    side2 = side + pad * 2
+    canvas = Image.new("RGBA", (side2, side2), (0, 0, 0, 0))
+    canvas.paste(small, ((side2 - small.width) // 2, (side2 - small.height) // 2))
+    big = canvas.resize((art_h * scale, art_h * scale), Image.NEAREST)
     big.save(os.path.join(OUT, "meta_ic_%s.png" % key))
-    print("%-16s art %dx%d -> %dx%d" % ("meta_ic_" + key, small.width, small.height, big.width, big.height))
+    print("%-16s art %dx%d -> %dx%d" % ("meta_ic_" + key, canvas.width, canvas.height, big.width, big.height))
 
 
 if __name__ == "__main__":

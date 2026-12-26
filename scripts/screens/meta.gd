@@ -9,7 +9,7 @@ var _back: PixelButton
 var _nodes: Array = []          # [{id, vein, tier, rect, name}]
 
 const C := Vector2(960, 512)          # 丹田（中心）
-const NODE := 124.0                    # 节点外框边长
+const BADGE := 116.0                   # 节点徽章直径
 const ART := 768.0
 const RADII: Array = [540.0, 690.0, 840.0]
 const VEINS: Array = ["gengu", "lingtai", "nangzhong", "cangjing", "bingxia", "fayuan"]
@@ -46,7 +46,7 @@ func _layout() -> void:
 		var k := vi % 3
 		var ang := float((ANGLES_L if side == 0 else ANGLES_R)[k])
 		var p: Vector2 = C + Vector2(cos(deg_to_rad(ang)), sin(deg_to_rad(ang))) * float(RADII[tier])
-		var r := Rect2(p - Vector2(NODE, NODE) * 0.5, Vector2(NODE, NODE))
+		var r := Rect2(p - Vector2(66.0, 80.0), Vector2(132.0, 156.0))
 		_nodes.append({"id": str(m["id"]), "vein": vein, "tier": int(m["tier"]), "rect": r, "center": p})
 
 
@@ -60,7 +60,7 @@ func _process(delta: float) -> void:
 func _node_at(p: Vector2) -> int:
 	for i in _nodes.size():
 		var r: Rect2 = _nodes[i]["rect"]
-		if r.grow(10.0).has_point(p):
+		if r.has_point(p):
 			return i
 	return -1
 
@@ -234,76 +234,67 @@ func _draw_node(i: int) -> void:
 		return
 	var lv: int = G.meta_lv(id)
 	var mx: int = int(m["max"])
-	var tier := int(n["tier"])
-	var r: Rect2 = n["rect"]
+	var p: Vector2 = n["center"]
 	var maxed := lv >= mx
 	var hover := _hover == i
 	var locked := not G.meta_req_ok(id)
 	var edge: Color = UIKit.C["copper_dark"]
-	if tier >= 2:
-		edge = UIKit.C["copper"]
 	if lv > 0:
 		edge = UIKit.C["copper"]
 	if maxed:
 		edge = UIKit.C["gold"]
 	if hover:
 		edge = UIKit.C["gold"]
+	# 徽章中心（略向上，给下方题签/点阵/花费留位）
+	var bc := Vector2(p.x, p.y - 12.0)
 	# 光晕
 	if hover or lv > 0:
 		var pa := 0.10 + (0.08 * sin(_t * 4.0) if hover else 0.0)
-		draw_rect(r.grow(9), Color(edge.r, edge.g, edge.b, pa))
-	# 框体
-	draw_rect(r.grow(4), Color(0.02, 0.015, 0.012, 0.95))
-	draw_rect(r, Color("1c1310") if not hover else Color("2a1c15"))
-	draw_rect(r.grow(-3), edge, false, 2.0)
-	# 层级标记：二重加内框，三重加金线
-	if tier >= 1:
-		draw_rect(r.grow(-8), Color(edge.r, edge.g, edge.b, 0.32), false, 1.0)
-	if tier >= 2:
-		draw_rect(r.grow(-11), Color(UIKit.C["gold"].r, UIKit.C["gold"].g, UIKit.C["gold"].b, 0.30), false, 1.0)
-	for cx in [r.position.x + 5.0, r.end.x - 12.0]:
-		for cy in [r.position.y + 5.0, r.end.y - 12.0]:
-			draw_rect(Rect2(cx, cy, 7, 7), edge.darkened(0.15))
+		draw_circle(bc, BADGE * 0.64, Color(edge.r, edge.g, edge.b, pa))
+	# 铜徽章
+	var badge := UIKit.tex("ui/meta_badge.png")
+	var bmod := Color(1.0, 1.0, 1.0)
+	if locked:
+		bmod = Color(0.55, 0.55, 0.55)
+	if badge != null:
+		draw_texture_rect(badge, Rect2(bc - Vector2(BADGE, BADGE) * 0.5, Vector2(BADGE, BADGE)), false, bmod)
 	# 徽记（每个节点各一张彩图，缺图时退回本脉徽记）
 	var icon := UIKit.tex("ui/meta_ic_%s.png" % id)
 	if icon == null:
 		icon = UIKit.tex("ui/meta_ic_%s.png" % str(n["vein"]))
-	var es := 74.0
-	var ec: Vector2 = Vector2(r.get_center().x, r.position.y + 8.0 + es * 0.5)
+	var es := 66.0
 	if icon != null:
 		var mod := 1.0
 		if locked:
-			mod = 0.48
+			mod = 0.45
 		elif lv == 0:
 			mod = 0.88
-		draw_texture_rect(icon, Rect2(ec - Vector2(es, es) * 0.5, Vector2(es, es)), false, Color(mod, mod, mod, 1.0))
-	if tier >= 1:
-		draw_arc(ec, es * 0.56, 0.0, TAU, 28, Color(UIKit.C["copper"].r, UIKit.C["copper"].g, UIKit.C["copper"].b, 0.55), 1.5, true)
-	if tier >= 2:
-		draw_arc(ec, es * 0.64, 0.0, TAU, 30, Color(UIKit.C["gold"].r, UIKit.C["gold"].g, UIKit.C["gold"].b, 0.45), 1.2, true)
-	# 名（压在一条暗色题签上，保证不与图标打架）
-	draw_rect(Rect2(r.position.x + 4.0, r.end.y - 30.0, NODE - 8.0, 27.0), Color(0.03, 0.02, 0.015, 0.78))
-	draw_rect(Rect2(r.position.x + 4.0, r.end.y - 30.0, NODE - 8.0, 27.0), Color(edge.r, edge.g, edge.b, 0.22), false, 1.0)
+		draw_texture_rect(icon, Rect2(bc - Vector2(es, es) * 0.5, Vector2(es, es)), false, Color(mod, mod, mod, 1.0))
+	# 名（暗色小条压底，保证可读）
+	var y1 := bc.y + BADGE * 0.5 + 18.0
+	var pill := Rect2(p.x - 58.0, y1 - 19.0, 116.0, 25.0)
+	draw_rect(pill, Color(0.03, 0.02, 0.015, 0.72))
+	draw_rect(pill, Color(edge.r, edge.g, edge.b, 0.22), false, 1.0)
 	var nm_col: Color = UIKit.C["text_dim"] if locked else (UIKit.C["gold"] if maxed else UIKit.C["text"])
-	UIKit.draw_text_c(self, str(m["name"]), Vector2(r.get_center().x, r.end.y - 10), 23, nm_col)
+	UIKit.draw_text_c(self, str(m["name"]), Vector2(p.x, y1), 23, nm_col)
 	# 等级点阵
-	var pw := 13.0
+	var pw := 12.0
 	var gap := 5.0
 	var total := mx * pw + (mx - 1) * gap
-	var px := r.get_center().x - total * 0.5
+	var px := p.x - total * 0.5
 	for k in mx:
 		var on := k < lv
-		draw_rect(Rect2(px + k * (pw + gap), r.end.y + 7, pw, 8), UIKit.C["gold"] if on else Color("3a2b22"))
+		draw_rect(Rect2(px + k * (pw + gap), y1 + 15.0, pw, 8), UIKit.C["gold"] if on else Color("3a2b22"))
 	# 花费 / 圆满 / 未启
-	var cy := r.end.y + 40
+	var y2 := y1 + 37.0
 	if locked:
-		UIKit.draw_text_c(self, "未 启", Vector2(r.get_center().x, cy), 22, Color("7a6250"))
+		UIKit.draw_text_c(self, "未 启", Vector2(p.x, y2), 22, Color("7a6250"))
 	elif maxed:
-		UIKit.draw_text_c(self, "圆 满", Vector2(r.get_center().x, cy), 24, UIKit.C["gold"])
+		UIKit.draw_text_c(self, "圆 满", Vector2(p.x, y2), 24, UIKit.C["gold"])
 	else:
 		var cost: int = G.meta_cost(id)
 		var afford := G.dao >= cost
-		UIKit.draw_text_c(self, "道行 %d" % cost, Vector2(r.get_center().x, cy), 24, UIKit.C["gold"] if afford else Color("8c6a55"))
+		UIKit.draw_text_c(self, "道行 %d" % cost, Vector2(p.x, y2), 24, UIKit.C["gold"] if afford else Color("8c6a55"))
 
 
 func _draw_info() -> void:
