@@ -105,13 +105,24 @@ func test_buy(id: String) -> void:
 
 
 # ---- 绘制工具 ----
-func _outline(pts: Array, col: Color, w: float) -> void:
-	if pts.size() < 2:
-		return
-	var arr := PackedVector2Array()
-	for p in pts:
-		arr.append(p)
-	draw_polyline(arr, col, w, true)
+func _pixel_trail(pts: Array, col: Color, size: float) -> void:
+	# 像素线：路径采样逐段插值到 8px 网格，按格子填硬边方块，不画抗锯齿描边
+	var g := 8.0
+	var seen := {}
+	for i in range(pts.size() - 1):
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var n := maxi(1, int(ceil(a.distance_to(b) / 2.0)))
+		for k in n + 1:
+			var p := a.lerp(b, float(k) / n)
+			var cx := int(floor(p.x / g))
+			var cy := int(floor(p.y / g))
+			var key := "%d,%d" % [cx, cy]
+			if seen.has(key):
+				continue
+			seen[key] = true
+			var center := Vector2(cx, cy) * g + Vector2(g, g) * 0.5
+			draw_rect(Rect2(center - Vector2(size, size) * 0.5, Vector2(size, size)), col)
 
 
 func _vein_nodes(vein: String) -> Array:
@@ -184,8 +195,8 @@ func _arc(a: Vector2, b: Vector2, bow: float) -> Array:
 		n = -n
 	var ctrl: Vector2 = mid + n * bow
 	var pts: Array = []
-	for k in 19:
-		var t := float(k) / 18.0
+	for k in 49:
+		var t := float(k) / 48.0
 		var u := 1.0 - t
 		pts.append(a * u * u + ctrl * 2.0 * u * t + b * t * t)
 	return pts
@@ -199,19 +210,19 @@ func _draw_vein(vein: String) -> void:
 	for n in ns:
 		if _hover >= 0 and str(_nodes[_hover]["id"]) == str(n["id"]):
 			hover = true
-	# 三段弧线：丹田→一重→二重→三重，逐段按等级点亮
+	# 三段像素线：丹田→一重→二重→三重，逐段按等级点亮
 	var prev: Vector2 = C
 	var bows: Array = [26.0, 20.0, 16.0]
 	for t in 3:
 		var to: Vector2 = ns[t]["center"]
 		var pts := _arc(prev, to, float(bows[t]))
-		_outline(pts, Color(0.03, 0.02, 0.02, 0.9), 11.0)
-		_outline(pts, UIKit.C["copper_dark"], 4.0)
+		_pixel_trail(pts, Color(0.03, 0.02, 0.02, 0.9), 8.0)
+		_pixel_trail(pts, UIKit.C["copper_dark"], 7.0)
 		var lit: int = G.meta_lv(str(ns[t]["id"]))
 		if lit > 0:
-			_outline(pts, UIKit.C["gold"] if hover else UIKit.C["copper"], 2.5)
+			_pixel_trail(pts, UIKit.C["gold"] if hover else UIKit.C["copper"], 5.5)
 		elif hover:
-			_outline(pts, Color(UIKit.C["copper"].r, UIKit.C["copper"].g, UIKit.C["copper"].b, 0.45), 2.5)
+			_pixel_trail(pts, Color(UIKit.C["copper"].r, UIKit.C["copper"].g, UIKit.C["copper"].b, 0.45), 3.5)
 		prev = to
 
 
